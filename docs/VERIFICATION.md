@@ -34,3 +34,23 @@ desktop-mode display with a hardware keyboard (for example the RedMagic with an 
 | D5 | Ctrl+1 / Ctrl+2 | Press Ctrl+2 then Ctrl+1 | Projects, then back to Home | ☐ |
 | D6 | Ctrl+N | Press Ctrl+N from Home | Opens the new-signal screen | ☐ |
 | D7 | No send by keyboard | On the reply screen press Enter, Ctrl+Enter, Esc | Nothing is sent; the dialog's Send button remains the only way | ☐ |
+
+## Owner checks for 1.1.0 (execution brief §5)
+
+**NEEDS-DEVICE-VALIDATION.** None of these have been run on a phone. Do them in order on a real device; for any failure write down the exact on-screen text.
+
+| # | Check | How | Expected | Result |
+|---|---|---|---|---|
+| N1 | Fresh install, first run | Uninstall any older copy; install the new APK; open it | The guided first-run path appears and the launcher/app name is **Ping** | ☐ |
+| N2 | Project, GitHub, repo list | Create a project for one real app; paste a fine-grained token (Issues: Read and write, Metadata: Read); pick its repo from the list | The token is accepted only if GitHub accepts it; issues arrive after the first sync; a wrong token shows "GitHub rejected the token…" on the step and on the Settings source row | ☐ |
+| N3 | Support mailbox by IMAP | Add the support mailbox (server, port, username, app password); sync; reply to an existing thread from another account | Mail arrives; the reply joins its signal; a wrong password shows "The mail server rejected the username or app password." on the source row | ☐ |
+| N4 | Crash report from your own app | Force a crash in one of your debug builds; mail the shared crash report to the mailbox; sync. Send the same report a second time (also try forwarding it) | A crash signal appears with app and version filled in and the top app frame shown; the second copy and the forward join the **same incident** | ☐ |
+| N5 | Feedback and diagnostics reports | Mail a `:feedback` draft and a diagnostics (`diag/2`) report | Each shows as a Feedback / Diagnostics report with app, version, device and (diagnostics) the verdict and failing rows | ☐ |
+| N6 | Comment on a GitHub issue | Open a signal from a **test** issue → Comment… → type → Review & send… | The dialog shows the destination, the exact text and the public/private line; after Send the comment is on GitHub; the reply log has exactly one row with the comment URL | ☐ |
+| N7 | Create an issue from an incident | Open an incident in a test project → Create GitHub issue… → Review & create… | The dialog shows the repo, the exact title and text; the issue exists in the test repo; the log row stores its URL; no review or mail text was copied in | ☐ |
+| N8 | Failed send needs attention | Revoke the token (or use a read-only token) and try N6 | "Not sent … Needs your attention"; the signal shows a failed reply state; nothing retries until you review and confirm again | ☐ |
+| N9 | Reply to a support mail | Open a mail signal → Reply by email… → Open in mail app | Your mail app opens with recipient, subject (Re: …) and the drafted body filled in; Ping sends nothing; the reply log has a HANDED_OFF row. Note whether the app kept the In-Reply-To header (view the sent message's headers) | ☐ |
+| N10 | Background sync | Settings → Sync every 15 minutes; leave the phone for an hour; mail yourself a test message and open an issue meanwhile | New items arrive without opening the app | ☐ |
+| N11 | Crash recovery | In the debug build force a crash; relaunch | The recovery screen appears on relaunch; Continue returns to the app | ☐ |
+| N12 | Play reviews and Gmail sign-in | Only once an app is live on Play and you want Gmail: add the service-account key and a Play package; try Gmail sign-in | Reviews arrive and a reply works; if Gmail consent fails, record the exact error (see row 5) | ☐ |
+| N13 | Upgrade in place | Install the signed release APK, add a project and mailbox, then install a later signed build with a higher versionCode over it (no uninstall) | The app keeps its projects, mailbox and credentials and opens on Home, not first run | ☐ |
