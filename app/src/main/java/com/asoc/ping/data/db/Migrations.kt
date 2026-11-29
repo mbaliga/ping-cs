@@ -29,4 +29,15 @@ object Migrations {
             MIGRATION_1_2_SQL.forEach { db.execSQL(it) }
         }
     }
+
+    /** Statements are exposed so a JVM test can replay them against the exported v2/v3 schema JSON. */
+    val MIGRATION_2_3_SQL: List<String> = listOf(
+        "CREATE TABLE IF NOT EXISTS `source_health` (`sourceKey` TEXT NOT NULL, `lastSuccessAt` INTEGER, `lastErrorAt` INTEGER, `lastError` TEXT, PRIMARY KEY(`sourceKey`))",
+    )
+
+    val MIGRATION_2_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            MIGRATION_2_3_SQL.forEach { db.execSQL(it) }
+        }
+    }
 }

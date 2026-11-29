@@ -47,6 +47,11 @@ class AppSettingsStore(context: Context) {
         get() = prefs.getString("ai_model", null)
         set(value) = prefs.edit().putString("ai_model", value).apply()
 
+    /** True once the user finished or skipped the guided first run. */
+    var firstRunDismissed: Boolean
+        get() = prefs.getBoolean("first_run_dismissed", false)
+        set(value) = prefs.edit().putBoolean("first_run_dismissed", value).apply()
+
     /** In-flight Gmail OAuth: "<mailboxId>|<verifier>|<state>". */
     var pendingGmailAuth: String?
         get() = prefs.getString("pending_gmail_auth", null)

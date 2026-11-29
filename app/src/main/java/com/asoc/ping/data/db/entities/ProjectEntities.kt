@@ -75,3 +75,12 @@ data class SuggestionEntity(
     val createdAt: Long,
     val state: String, // PENDING | ACCEPTED | REJECTED
 )
+
+/** Per-source sync health shown in Settings. `sourceKey` is e.g. `github:o/r`, `play:pkg`, `mail:<mailboxId>`. */
+@Entity(tableName = "source_health")
+data class SourceHealthEntity(
+    @PrimaryKey val sourceKey: String,
+    val lastSuccessAt: Long?,
+    val lastErrorAt: Long?,
+    val lastError: String?,
+)

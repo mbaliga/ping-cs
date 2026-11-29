@@ -21,6 +21,7 @@ class PollCoordinator(
     private val mail: MailPollRepository,
     private val incidents: IncidentRepository,
     private val credentials: CredentialStore,
+    private val health: SourceHealthRecorder? = null,
 ) {
     suspend fun syncAll(): SyncReport {
         var polled = 0
@@ -32,19 +33,31 @@ class PollCoordinator(
                         val (owner, repo) = source.value.split("/", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
                         if (owner.isBlank() || repo.isBlank()) continue
                         github.pollRepo(owner, repo, source.projectId); polled++
+                        health?.success(SourceKeys.github(source.value))
                     }
                     SourceKind.PLAY_PACKAGE -> {
-                        if (!credentials.hasPlayServiceAccountKey()) { failures += "Play: no service-account key"; continue }
+                        if (!credentials.hasPlayServiceAccountKey()) {
+                            failures += "Play: no service-account key"
+                            health?.failure(SourceKeys.play(source.value), "No Play service-account key is saved. Import the key file in Settings.")
+                            continue
+                        }
                         play.pollRecentReviews(source.value, source.projectId); polled++
+                        health?.success(SourceKeys.play(source.value))
                     }
                     SourceKind.MAILBOX_FILTER -> Unit // mail is polled per mailbox, below
                 }
             } catch (e: Exception) {
                 failures += "${source.kind.name.lowercase()} ${source.value}: ${e.message ?: e::class.simpleName}"
+                val key = when (source.kind) {
+                    SourceKind.GITHUB_REPO -> SourceKeys.github(source.value)
+                    SourceKind.PLAY_PACKAGE -> SourceKeys.play(source.value)
+                    SourceKind.MAILBOX_FILTER -> null
+                }
+                if (key != null) health?.failure(key, e)
             }
         }
         try {
-            polled += mail.pollAll(failures)
+            polled += mail.pollAll(failures, health)
         } catch (e: Exception) {
             failures += "mail: ${e.message ?: e::class.simpleName}"
         }

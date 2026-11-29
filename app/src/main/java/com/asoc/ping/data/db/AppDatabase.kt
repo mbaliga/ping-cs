@@ -25,8 +25,9 @@ import com.asoc.ping.data.db.entities.SignalEntity
         ReplyLogEntity::class,
         QuotaEntity::class,
         SuggestionEntity::class,
+        SourceHealthEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -34,6 +35,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun incidentDao(): IncidentDao
     abstract fun checkpointDao(): CheckpointDao
     abstract fun projectDao(): com.asoc.ping.data.db.dao.ProjectDao
+    abstract fun sourceHealthDao(): com.asoc.ping.data.db.dao.SourceHealthDao
     abstract fun governanceDao(): com.asoc.ping.data.db.dao.GovernanceDao
 
     companion object {

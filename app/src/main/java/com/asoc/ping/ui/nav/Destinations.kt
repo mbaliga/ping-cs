@@ -2,6 +2,7 @@ package com.asoc.ping.ui.nav
 
 object Destinations {
     const val HOME = "home"
+    const val FIRST_RUN = "first-run"
     const val INCIDENT_DETAIL = "incident/{incidentId}"
     const val NEW_SIGNAL = "signal/new"
     const val REPLY = "reply/{sourceKey}"

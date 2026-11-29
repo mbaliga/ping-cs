@@ -59,4 +59,16 @@ class MigrationTest {
         migrated.createStatement().executeQuery("SELECT projectId FROM incidents").use { assertTrue(it.next()); assertEquals("default", it.getString(1)) }
         migrated.createStatement().executeQuery("SELECT projectId, sentReplyText FROM signals").use { assertTrue(it.next()); assertEquals("default", it.getString(1)); assertEquals(null, it.getString(2)) }
     }
+
+    @Test fun `migration 2 to 3 adds source_health and keeps existing rows`() {
+        val migrated = DriverManager.getConnection("jdbc:sqlite::memory:")
+        val fresh = DriverManager.getConnection("jdbc:sqlite::memory:")
+        create(migrated, 2)
+        migrated.createStatement().execute("INSERT INTO projects(id,name,externalId,createdAt,archived) VALUES('p','P','csapp:p',1,0)")
+        Migrations.MIGRATION_2_3_SQL.forEach { migrated.createStatement().execute(it) }
+        create(fresh, 3)
+
+        assertEquals(describe(fresh), describe(migrated))
+        migrated.createStatement().executeQuery("SELECT name FROM projects").use { assertTrue(it.next()); assertEquals("P", it.getString(1)) }
+    }
 }

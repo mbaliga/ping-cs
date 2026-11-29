@@ -36,6 +36,16 @@ class RoomRobolectricTest {
         db.query("SELECT projectId FROM signals").use { assertEquals(true, it.moveToFirst()); assertEquals("default", it.getString(0)) }
     }
 
+    @Test fun `room validates MIGRATION_2_3 against the exported schemas and keeps rows`() {
+        helper.createDatabase("mig23.db", 2).apply {
+            execSQL("INSERT INTO projects(id,name,externalId,createdAt,archived) VALUES('p','P','csapp:p',1,0)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate("mig23.db", 3, true, Migrations.MIGRATION_1_2, Migrations.MIGRATION_2_3)
+        db.query("SELECT name FROM projects").use { assertEquals(true, it.moveToFirst()); assertEquals("P", it.getString(0)) }
+        db.query("SELECT COUNT(*) FROM source_health").use { assertEquals(true, it.moveToFirst()); assertEquals(0, it.getInt(0)) }
+    }
+
     @Test fun `new DAOs work on a real database`() = runBlocking {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(ctx, AppDatabase::class.java).allowMainThreadQueries().build()

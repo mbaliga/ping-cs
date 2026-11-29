@@ -38,6 +38,9 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     val mailboxes: StateFlow<List<MailboxEntity>> = c.database.projectDao().observeMailboxes()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val sourceHealth: StateFlow<List<com.asoc.ping.data.db.entities.SourceHealthEntity>> = c.database.sourceHealthDao().observeAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     private fun load() = SettingsUiState(
         hasGithubToken = c.credentialStore.hasGithubToken(),
         hasPlayKey = c.credentialStore.hasPlayServiceAccountKey(),
@@ -67,12 +70,9 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
 
     // ---- mailboxes
     fun addMailbox(label: String, kind: MailboxKind, host: String, port: Int, user: String, folder: String, secret: String) {
-        if (label.isBlank() || host.isBlank() || user.isBlank()) { say("Fill in name, server and username"); return }
         viewModelScope.launch {
-            val id = UUID.randomUUID().toString().take(8)
-            c.database.projectDao().upsertMailbox(MailboxEntity(id, label.trim(), kind.name, host.trim(), port, user.trim(), folder.ifBlank { "INBOX" }.trim(), true))
-            if (secret.isNotBlank()) c.credentialStore.putSecret(MailPollRepository.secretName(id), secret)
-            say("Mailbox added")
+            val id = com.asoc.ping.data.mail.MailboxSetup.add(c.database.projectDao(), c.credentialStore, label, kind, host, port, user, folder, secret)
+            say(if (id == null) "Fill in name, server and username" else "Mailbox added")
         }
     }
 

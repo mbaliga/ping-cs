@@ -37,11 +37,17 @@ class MailPollRepository(
     private val now: () -> Long = { System.currentTimeMillis() },
 ) {
     /** Returns the number of mailboxes polled; appends failures to [failures]. */
-    suspend fun pollAll(failures: MutableList<String>): Int {
+    suspend fun pollAll(failures: MutableList<String>, health: com.asoc.ping.data.sync.SourceHealthRecorder? = null): Int {
         var n = 0
         for (box in dao.enabledMailboxes()) {
             val cfg = MailboxConfig(box.id, MailboxKind.valueOf(box.kind), box.host, box.port, box.username, box.folder)
-            try { pollMailbox(cfg); n++ } catch (e: Exception) { failures += "mailbox ${box.label}: ${e.message ?: e::class.simpleName}" }
+            try {
+                pollMailbox(cfg); n++
+                health?.success(com.asoc.ping.data.sync.SourceKeys.mail(box.id))
+            } catch (e: Exception) {
+                failures += "mailbox ${box.label}: ${e.message ?: e::class.simpleName}"
+                health?.failure(com.asoc.ping.data.sync.SourceKeys.mail(box.id), e)
+            }
         }
         return n
     }

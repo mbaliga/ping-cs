@@ -15,6 +15,7 @@ import com.asoc.ping.data.settings.AppSettingsStore
 import com.asoc.ping.domain.repository.IncidentRepository
 import com.asoc.ping.domain.repository.SignalRepository
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.first
 import okhttp3.OkHttpClient
 
 /**
@@ -41,7 +42,7 @@ class AppContainer(context: Context) {
 
     val database: AppDatabase by lazy {
         Room.databaseBuilder(appContext, AppDatabase::class.java, AppDatabase.DATABASE_NAME)
-            .addMigrations(com.asoc.ping.data.db.Migrations.MIGRATION_1_2)
+            .addMigrations(com.asoc.ping.data.db.Migrations.MIGRATION_1_2, com.asoc.ping.data.db.Migrations.MIGRATION_2_3)
             .build()
     }
 
@@ -75,9 +76,25 @@ class AppContainer(context: Context) {
         )
     }
 
+    /** True on a fresh install; see [com.asoc.ping.ui.firstrun.FirstRunPolicy]. */
+    suspend fun needsFirstRun(): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        projectRepository.ensureDefaults(settingsStore) // migrate a pre-multi-project install before judging it fresh
+        val userProjects = projectRepository.projects().count { it.id != com.asoc.ping.domain.model.INBOX_PROJECT_ID }
+        val boxes = database.projectDao().observeMailboxes().first().size
+        com.asoc.ping.ui.firstrun.FirstRunPolicy.needed(userProjects, boxes, credentialStore.hasGithubToken(), settingsStore.firstRunDismissed)
+    }
+
+    val sourceHealthRecorder: com.asoc.ping.data.sync.SourceHealthRecorder by lazy {
+        com.asoc.ping.data.sync.SourceHealthRecorder(database.sourceHealthDao())
+    }
+
+    val gitHubRepoClient: com.asoc.ping.data.github.GitHubRepoClient by lazy {
+        com.asoc.ping.data.github.GitHubRepoClient(okHttpClient)
+    }
+
     val pollCoordinator: com.asoc.ping.data.sync.PollCoordinator by lazy {
         com.asoc.ping.data.sync.PollCoordinator(
-            projectRepository, gitHubIssuePollRepository, playReviewRepository, mailPollRepository, incidentRepository, credentialStore,
+            projectRepository, gitHubIssuePollRepository, playReviewRepository, mailPollRepository, incidentRepository, credentialStore, sourceHealthRecorder,
         )
     }
 

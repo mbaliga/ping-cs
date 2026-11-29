@@ -147,7 +147,7 @@ fun HomeScreen(
                 if (s.incidents.isEmpty()) {
                     item {
                         Text(
-                            "Nothing here yet. Pull down to sync, or add a signal with +.",
+                            "Nothing here yet. Next: add a GitHub repo to a project (Projects) or a mailbox (Settings), then pull down to sync. Settings shows each source's last result. You can also add a signal with +.",
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(vertical = 24.dp),
                         )
