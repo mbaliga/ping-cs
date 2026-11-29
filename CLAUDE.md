@@ -1,14 +1,14 @@
-# csapp — working notes (≤40 lines)
+# csapp (product name: Ping) — working notes (≤40 lines)
 Phone-first support console: ingests Play reviews, GitHub issues, support email per project; clusters deterministically; AI *suggests*; human confirms every send; exports `issues-manifest.v1.json`.
 
 ## Hard rules (see BUILD-SPEC.md §1)
-1. Nothing is sent to a user without explicit human confirmation. One send site: `PlayReviewsApiClient.sendReply`, reached only via `ReplyViewModel.confirmAndSend`. `SingleSendSiteTest` enforces it.
+1. Nothing reaches a user or a public tracker without the human confirming the exact text in a dialog (amended; `docs/EXECUTION_BRIEF.md` §3). The permitted outbound sites are exactly three: Play review reply (`PlayReviewsApiClient.sendReply`), GitHub issue comment, GitHub issue creation. Each is one function, reached only from one `confirmAndSend`-style view-model method, and writes the append-only reply log. Ping never sends email: it hands a drafted reply to the user's mail app and records the hand-off. Until Stage 2 lands only the Play site exists; `SingleSendSiteTest` is replaced by a test asserting the set of three.
 2. AI suggests, never decides (PENDING suggestions only; user taps Accept). No auto-reply, ever.
 3. Clustering is deterministic (`AnchorIdGenerator`). 4. `sourceKey` is identity.
 5. File export only, user-initiated. 6. Don't read Assay output. 7. No telemetry; creds only in Keystore.
 8. Permissive licences only (no JavaMail). 9. Colour never carries meaning alone (glyph + label).
 10. Report with the ladder: code-complete / verified / ready-for-owner-review; on-device = NEEDS-DEVICE-VALIDATION.
-11. Don't rename: `csapp`, `com.mbaliga.csapp`; product name lives in `app_name` only.
+11. Product name is **Ping**, applicationId/package `com.asoc.ping` (renamed from `com.mbaliga.csapp`, never published). Internal identifiers stay `csapp` on purpose: repo/Gradle root name, DB `csapp.db`, prefs/keystore names, and the hub-contract `producer.app` = `csapp` (an external contract). Product name lives in `app_name` only.
 
 ## Build
 - `export ANDROID_HOME=/opt/android-sdk LANG=C.UTF-8; ./gradlew testDebugUnitTest lintDebug assembleDebug --console=plain`

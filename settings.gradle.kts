@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-// dev.aarso:crash-recovery is single-sourced from mbaliga/Shared-Libraries-asoc, pinned as a
+// com.asystemofcells:crash-recovery is single-sourced from mbaliga/Shared-Libraries-asoc, pinned as a
 // git submodule at ./shared-libraries and composited in via includeBuild — the same idiom
 // Android-IDE-core uses for the same repo (see that repo's settings.gradle.kts). The explicit
 // dependencySubstitution below is scoped to exactly what csapp consumes today (:crash-recovery
@@ -26,7 +26,7 @@ dependencyResolutionManagement {
 //   git -C shared-libraries fetch && git -C shared-libraries checkout <sha> && git add shared-libraries
 includeBuild("shared-libraries") {
     dependencySubstitution {
-        substitute(module("dev.aarso:crash-recovery")).using(project(":crash-recovery"))
+        substitute(module("com.asystemofcells:crash-recovery")).using(project(":crash-recovery"))
     }
 }
 

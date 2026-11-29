@@ -7,11 +7,11 @@ plugins {
 }
 
 android {
-    namespace = "com.mbaliga.csapp"
+    namespace = "com.asoc.ping"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.mbaliga.csapp"
+        applicationId = "com.asoc.ping"
         minSdk = 26
         targetSdk = 36
         versionCode = 2
@@ -103,11 +103,11 @@ dependencies {
 
     implementation(libs.androidx.work.runtime.ktx)
 
-    // Constellation-wide crash-recovery harness (dev.aarso:crash-recovery, single-sourced from
+    // Constellation-wide crash-recovery harness (com.asystemofcells:crash-recovery, single-sourced from
     // mbaliga/Shared-Libraries-asoc — see settings.gradle.kts). Local-only: captures an
     // uncaught crash to a private file and shows a recovery screen on next launch instead of
     // bricking. No network dependency, nothing phoned home.
-    implementation("dev.aarso:crash-recovery:1.5.0")
+    implementation("com.asystemofcells:crash-recovery:1.8.0")
 
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
