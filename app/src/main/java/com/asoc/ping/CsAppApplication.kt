@@ -3,7 +3,7 @@ package com.asoc.ping
 import android.app.Application
 import com.asoc.ping.di.AppContainer
 import com.asoc.ping.work.PollScheduler
-import dev.aarso.crashrecovery.CrashRecovery
+import com.asystemofcells.crashrecovery.CrashRecovery
 
 private const val APP_LABEL = "Ping"
 

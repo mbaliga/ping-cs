@@ -1,6 +1,6 @@
 package com.asoc.ping.ui.theme
 
-import dev.aarso.crashrecovery.CrashRecoveryStyle
+import com.asystemofcells.crashrecovery.CrashRecoveryStyle
 
 /**
  * csapp's own accent, translated for the design-system-agnostic crash-recovery module

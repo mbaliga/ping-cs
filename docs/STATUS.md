@@ -24,3 +24,9 @@ Ladder: `code-complete` → `verified` → `ready-for-owner-review`. On-device b
   Android client types. Unverified until a real consent flow runs.
 - Licence: kept Apache-2.0; `claude/asystemofcells-redesign-s6yv4c` (PolyForm) left unmerged pending the owner's call (spec §2.2).
 - Debug builds embed the exported Room schema JSONs as assets (needed by Room's migration test under Robolectric); release does not.
+
+## Brief-driven stages (docs/EXECUTION_BRIEF.md)
+
+| Date | Stage | Ladder | Evidence |
+|---|---|---|---|
+| 2026-11-29 | Stage 0 land and align | code-complete (CI result recorded below once green) | D1 = `com.asoc.ping`. Merged rename, keyboard-shortcut and design-docs branches; shared-libraries at `6da7796` (crash-recovery 1.8.0, `com.asystemofcells:crash-recovery`, default reset policy untouched); CLAUDE.md amended rule 1; README added; CI already runs on pull requests. |

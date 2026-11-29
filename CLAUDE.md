@@ -2,7 +2,7 @@
 Phone-first support console: ingests Play reviews, GitHub issues, support email per project; clusters deterministically; AI *suggests*; human confirms every send; exports `issues-manifest.v1.json`.
 
 ## Hard rules (see BUILD-SPEC.md §1)
-1. Nothing is sent to a user without explicit human confirmation. One send site: `PlayReviewsApiClient.sendReply`, reached only via `ReplyViewModel.confirmAndSend`. `SingleSendSiteTest` enforces it.
+1. Nothing reaches a user or a public tracker without the human confirming the exact text in a dialog (amended; `docs/EXECUTION_BRIEF.md` §3). The permitted outbound sites are exactly three: Play review reply (`PlayReviewsApiClient.sendReply`), GitHub issue comment, GitHub issue creation. Each is one function, reached only from one `confirmAndSend`-style view-model method, and writes the append-only reply log. Ping never sends email: it hands a drafted reply to the user's mail app and records the hand-off. Until Stage 2 lands only the Play site exists; `SingleSendSiteTest` is replaced by a test asserting the set of three.
 2. AI suggests, never decides (PENDING suggestions only; user taps Accept). No auto-reply, ever.
 3. Clustering is deterministic (`AnchorIdGenerator`). 4. `sourceKey` is identity.
 5. File export only, user-initiated. 6. Don't read Assay output. 7. No telemetry; creds only in Keystore.

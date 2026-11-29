@@ -20,7 +20,7 @@ import com.asoc.ping.ui.nav.CsAppNavHost
 import com.asoc.ping.ui.nav.handleShortcut
 import com.asoc.ping.ui.theme.CsAppCrashRecoveryStyle
 import com.asoc.ping.ui.theme.CsAppTheme
-import dev.aarso.crashrecovery.CrashRecovery
+import com.asystemofcells.crashrecovery.CrashRecovery
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

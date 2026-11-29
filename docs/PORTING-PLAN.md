@@ -114,7 +114,7 @@ code, and from the program's directives. Where a rule is only a program directiv
   relay is added by any target. Polling is the user's own sources on the user's own credentials; replies stay gated.
 - **Manual DI** (`AppContainer`): "the entire dependency graph is readable end to end in one file" (doc §4). Any
   restructure keeps hand-wired construction; platform differences enter as a small providers object.
-- **Standard Material 3 navigation.** Adopting `dev.aarso:cell-shell` is owner-gated (doc §5); the port must not
+- **Standard Material 3 navigation.** Adopting `com.asystemofcells:cell-shell` is owner-gated (doc §5); the port must not
   pre-empt it and uses plain M3 navigation (Compose Multiplatform's equivalents) throughout.
 - **Room schema is v1 with no migrations** (doc §5): the first schema change, including any change forced by a
   Room upgrade, ships a migration, never a wipe.
