@@ -52,6 +52,7 @@ import com.asoc.ping.work.PollScheduler
 fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
     val s by vm.uiState.collectAsState()
     val boxes by vm.mailboxes.collectAsState()
+    val health by vm.sourceHealth.collectAsState()
     val ctx = LocalContext.current
     var token by remember { mutableStateOf("") }
     var playKey by remember { mutableStateOf("") }
@@ -59,6 +60,23 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
     Scaffold(topBar = { TopAppBar(title = { Text("Settings") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) }) { padding ->
         LazyColumn(Modifier.padding(padding), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             s.status?.let { item { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) } }
+
+            item {
+                Section("Source health", "Each source Ping reads, with its last sync result in plain words.") {
+                    if (health.isEmpty()) InfoText("No sync has run yet. Add a source, then pull down on Home to sync.")
+                    val now = System.currentTimeMillis()
+                    health.map { com.asoc.ping.data.sync.HealthFormat.row(it, now) }.forEach { r ->
+                        androidx.compose.material3.OutlinedCard(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(r.sourceKey, style = MaterialTheme.typography.titleSmall)
+                                Text("${r.glyph} ${r.state}", style = MaterialTheme.typography.bodyMedium)
+                                Text(r.lastSuccess, style = MaterialTheme.typography.bodySmall)
+                                r.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                            }
+                        }
+                    }
+                }
+            }
 
             item {
                 Section("Accounts", "One GitHub token and one Play service account serve every project. Secrets are encrypted with the Android Keystore and sent only to their own service.") {

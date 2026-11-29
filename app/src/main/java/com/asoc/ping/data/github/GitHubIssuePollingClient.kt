@@ -74,7 +74,7 @@ class GitHubIssuePollingClient(
                     return@use true
                 }
                 if (!response.isSuccessful) {
-                    throw GitHubPollException("GitHub issues request failed: HTTP ${response.code} for $owner/$repo")
+                    throw GitHubPollException("GitHub issues request failed: HTTP ${response.code} for $owner/$repo", response.code)
                 }
                 if (page == 1) {
                     responseEtag = response.header("ETag") ?: responseEtag
@@ -127,4 +127,4 @@ class GitHubIssuePollingClient(
     }
 }
 
-class GitHubPollException(message: String) : Exception(message)
+class GitHubPollException(message: String, val httpStatus: Int? = null) : Exception(message)

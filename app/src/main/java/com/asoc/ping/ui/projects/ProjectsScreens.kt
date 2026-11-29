@@ -52,6 +52,7 @@ fun ProjectsScreen(vm: ProjectsViewModel, onBack: () -> Unit, onOpen: (String) -
         floatingActionButton = { FloatingActionButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, "New project") } },
     ) { padding ->
         LazyColumn(Modifier.padding(padding), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (projects.isEmpty()) item { InfoText("No projects yet. Next: tap + to create one for your app.") }
             item { InfoText("A project groups the Play app, GitHub repo and support-mail filter of one product. Credentials are shared; sources are per project.") }
             items(projects, key = { it.id }) { p ->
                 OutlinedCard(Modifier.fillMaxWidth().clickable { onOpen(p.id) }) {
@@ -95,6 +96,7 @@ fun ProjectDetailScreen(vm: ProjectDetailViewModel, onBack: () -> Unit) {
                 Text("Sources", style = MaterialTheme.typography.titleMedium)
                 InfoText("Reviews, issues and mail from these sources are grouped into this project's incidents.")
             }
+            if (sources.isEmpty()) item { InfoText("No sources yet. Next: add a GitHub repo (owner/name), a Play package, or a mail filter below.") }
             items(sources, key = { it.id }) { s ->
                 OutlinedCard(Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

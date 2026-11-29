@@ -1,6 +1,8 @@
 package com.asoc.ping.ui.nav
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -16,6 +18,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.asoc.ping.di.AppContainer
 import com.asoc.ping.ui.dashboard.HomeScreen
+import com.asoc.ping.ui.firstrun.FirstRunPolicy
+import com.asoc.ping.ui.firstrun.FirstRunScreen
+import com.asoc.ping.ui.firstrun.FirstRunViewModel
 import com.asoc.ping.ui.dashboard.HomeViewModel
 import com.asoc.ping.ui.incident.IncidentDetailScreen
 import com.asoc.ping.ui.incident.IncidentDetailViewModel
@@ -58,7 +63,14 @@ fun NavHostController.handleShortcut(event: KeyEvent): Boolean {
 
 @Composable
 fun CsAppNavHost(container: AppContainer, nav: NavHostController = rememberNavController()) {
-    NavHost(navController = nav, startDestination = Destinations.HOME) {
+    // Decide once, before the first frame of the graph, whether this is a fresh install.
+    val start by produceState<String?>(null) { value = FirstRunPolicy.startDestination(container.needsFirstRun()) }
+    val startDestination = start ?: return
+    NavHost(navController = nav, startDestination = startDestination) {
+        composable(Destinations.FIRST_RUN) {
+            val vm: FirstRunViewModel = viewModel(factory = vmFactory { FirstRunViewModel(container) })
+            FirstRunScreen(vm, onDone = { nav.navigate(Destinations.HOME) { popUpTo(Destinations.FIRST_RUN) { inclusive = true } } })
+        }
         composable(Destinations.HOME) {
             val vm: HomeViewModel = viewModel(factory = vmFactory { HomeViewModel(container) })
             HomeScreen(
