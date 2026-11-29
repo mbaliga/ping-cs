@@ -216,6 +216,7 @@ private fun SignalCard(signal: Signal, selected: Boolean, onToggle: () -> Unit, 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 ChannelTag(signal.type)
                 Text(ReplyChannels.origin(signal), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                com.asoc.ping.domain.reports.ReportSummary.lines(signal.metadataJson)?.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
                 ReplyChannels.of(signal).let { ch -> Text("${ch.glyph} ${ch.label}", style = MaterialTheme.typography.labelSmall) }
                 Text(signal.title, style = MaterialTheme.typography.titleMedium)
                 Text(signal.body, style = MaterialTheme.typography.bodyMedium, maxLines = 6)

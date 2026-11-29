@@ -6,6 +6,7 @@ import com.asoc.ping.data.db.entities.MailCheckpointEntity
 import com.asoc.ping.domain.model.INBOX_PROJECT_ID
 import com.asoc.ping.domain.model.Signal
 import com.asoc.ping.domain.model.SignalType
+import com.asoc.ping.domain.reports.ReportRecognisers
 import com.asoc.ping.domain.model.SourceKind
 import com.asoc.ping.domain.repository.SignalRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -74,10 +75,10 @@ class MailPollRepository(
 }
 
 /** Builds the EMAIL [Signal] for the first message of a thread. */
-fun mailSignal(mailboxId: String, projectId: String, msg: MailMessage, ingestedAt: Long): Signal = Signal(
+fun mailSignal(mailboxId: String, projectId: String, msg: MailMessage, ingestedAt: Long): Signal = ReportRecognisers.recognise(msg.subject, msg.bodyText).let { report -> Signal(
     sourceKey = "mail:$mailboxId:${msg.messageId}",
     type = SignalType.EMAIL,
-    title = msg.subject.ifBlank { "(no subject)" },
+    title = report?.title ?: msg.subject.ifBlank { "(no subject)" },
     body = msg.bodyText,
     authorName = msg.from.ifBlank { null },
     rating = null,
@@ -90,6 +91,10 @@ fun mailSignal(mailboxId: String, projectId: String, msg: MailMessage, ingestedA
         put("from", msg.from)
         put("to", msg.to.joinToString(", "))
         put("attachments", msg.attachmentNames.joinToString(", "))
+        if (report != null) {
+            put("report", report.toJson())
+            report.anchor?.let { put("reportAnchor", it) }
+        }
     }.toString(),
     projectId = projectId,
-)
+) }
