@@ -6,7 +6,13 @@ import com.asoc.ping.data.db.entities.ReplyLogEntity
 import com.asoc.ping.data.db.entities.SuggestionEntity
 import com.asoc.ping.data.play.PlayReviewRepository
 import com.asoc.ping.di.AppContainer
+import com.asoc.ping.data.github.GithubIssueRef
+import com.asoc.ping.domain.model.MailHandoff
+import com.asoc.ping.domain.model.ReplyChannel
+import com.asoc.ping.domain.model.ReplyChannels
 import com.asoc.ping.domain.model.Signal
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,9 +38,13 @@ data class ReplyUiState(
     val aiDraft: SuggestionEntity? = null,
     val aiBusy: Boolean = false,
     val aiError: String? = null,
+    val pending: Outbound? = null,
+    val sentUrl: String? = null,
+    val checking: Boolean = false,
 ) {
+    val channel: ReplyChannel get() = signal?.let(ReplyChannels::of) ?: ReplyChannel.NONE
     val length get() = draftText.length
-    val overLimit get() = length > PlayReviewRepository.MAX_REPLY_CHARS
+    val overLimit get() = channel == ReplyChannel.PLAY && length > PlayReviewRepository.MAX_REPLY_CHARS
     /** Language the review was written in (Play's `reviewerLanguage`), shown so the reply matches it. */
     val language: String? get() = signal?.metadataJson?.let {
         runCatching { Json.parseToJsonElement(it).jsonObject["lang"]?.jsonPrimitive?.content }.getOrNull()?.takeIf { l -> l.isNotBlank() }
@@ -43,11 +53,14 @@ data class ReplyUiState(
 }
 
 /**
- * Reply is a two-step, human-confirmed flow by design: editing only saves local text; nothing is
- * sent to Play until [confirmAndSend] is called, which the UI exposes only behind a dialog that
- * shows the exact text. This is the ONLY caller of `sendConfirmedReply` (SingleSendSiteTest).
+ * Reply is a two-step, human-confirmed flow by design: editing only saves local text;
+ * [requestSend] only stores the exact text for the confirm dialog; nothing leaves the phone until
+ * [confirmAndSend] is called from that dialog's button. Email is never sent from here: see
+ * [handoffToMail]. [confirmAndSend] is the only caller of the Play-reply and GitHub-comment sends
+ * (via `ReplySender`, enforced by `OutboundSitesTest`).
  */
 class ReplyViewModel(private val sourceKey: String, private val c: AppContainer) : ViewModel() {
+    private val sender = ReplySender(c.playReviewRepository, c.gitHubReplyRepository)
     private val _ui = MutableStateFlow(ReplyUiState(aiConfigured = c.suggestionService.isConfigured))
     val uiState: StateFlow<ReplyUiState> = _ui.asStateFlow()
 
@@ -59,6 +72,7 @@ class ReplyViewModel(private val sourceKey: String, private val c: AppContainer)
             }
         }
         viewModelScope.launch { c.database.governanceDao().observeReplyLog(sourceKey).collect { l -> _ui.update { it.copy(log = l) } } }
+        viewModelScope.launch { sender.pending.collect { p -> _ui.update { it.copy(pending = p) } } }
     }
 
     fun updateDraft(text: String) {
@@ -92,16 +106,49 @@ class ReplyViewModel(private val sourceKey: String, private val c: AppContainer)
         viewModelScope.launch { c.suggestionService.reject(s.id); _ui.update { it.copy(aiDraft = null) } }
     }
 
-    /** Only ever called after the UI's explicit confirmation dialog. Sends exactly [text]. */
-    fun confirmAndSend(text: String) {
+    /** Step 1: stores the exact text for the confirm dialog. Sends nothing. */
+    fun requestSend() {
+        val sig = _ui.value.signal ?: return
+        val text = _ui.value.draftText
+        when (_ui.value.channel) {
+            ReplyChannel.PLAY -> sender.request(PlayReply(sourceKey, text))
+            ReplyChannel.GITHUB_COMMENT -> {
+                val ref = GithubIssueRef.parse(sig.sourceKey) ?: return
+                viewModelScope.launch {
+                    _ui.update { it.copy(checking = true, sendState = SendState.Idle) }
+                    val pub = withContext(Dispatchers.IO) { c.gitHubWriteClient.isPublic(ref.owner, ref.repo) }
+                    sender.request(GithubComment(ref, sig.sourceKey, text, pub))
+                    _ui.update { it.copy(checking = false) }
+                }
+            }
+            ReplyChannel.EMAIL_HANDOFF, ReplyChannel.NONE -> Unit
+        }
+    }
+
+    fun cancelSend() = sender.cancel()
+
+    /** Step 2: called only from the confirm dialog's button. Sends exactly the text the dialog showed. */
+    fun confirmAndSend() {
         viewModelScope.launch {
             _ui.update { it.copy(sendState = SendState.Sending) }
-            try {
-                c.playReviewRepository.sendConfirmedReply(sourceKey, text)
-                _ui.update { it.copy(sendState = SendState.Sent) }
-            } catch (e: Exception) {
-                _ui.update { it.copy(sendState = SendState.Failed(e.message ?: "Unknown error")) }
+            when (val r = sender.confirmAndSend()) {
+                is SendOutcome.Sent -> _ui.update { it.copy(sendState = SendState.Sent, sentUrl = r.url) }
+                is SendOutcome.Failed -> _ui.update { it.copy(sendState = SendState.Failed(r.message)) }
+                null -> _ui.update { it.copy(sendState = SendState.Idle) }
             }
         }
+    }
+
+    /** Email: Ping sends nothing. Records the hand-off and returns what the mail app is opened with. */
+    fun handoffToMail(): MailHandoff.Draft? {
+        val sig = _ui.value.signal ?: return null
+        if (_ui.value.channel != ReplyChannel.EMAIL_HANDOFF) return null
+        val draft = MailHandoff.build(sig, _ui.value.draftText)
+        viewModelScope.launch {
+            c.database.governanceDao().insertReplyLog(
+                ReplyLogEntity(signalSourceKey = sourceKey, textSent = draft.body, sentAt = System.currentTimeMillis(), outcome = "HANDED_OFF", httpStatus = null, destination = "mailto:${draft.to}"),
+            )
+        }
+        return draft
     }
 }

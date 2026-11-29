@@ -27,7 +27,7 @@ import com.asoc.ping.data.db.entities.SignalEntity
         SuggestionEntity::class,
         SourceHealthEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {

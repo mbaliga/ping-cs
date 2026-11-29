@@ -22,6 +22,8 @@ import com.asoc.ping.ui.firstrun.FirstRunPolicy
 import com.asoc.ping.ui.firstrun.FirstRunScreen
 import com.asoc.ping.ui.firstrun.FirstRunViewModel
 import com.asoc.ping.ui.dashboard.HomeViewModel
+import com.asoc.ping.ui.incident.CreateIssueScreen
+import com.asoc.ping.ui.incident.CreateIssueViewModel
 import com.asoc.ping.ui.incident.IncidentDetailScreen
 import com.asoc.ping.ui.incident.IncidentDetailViewModel
 import com.asoc.ping.ui.incident.ManualSignalScreen
@@ -87,8 +89,14 @@ fun CsAppNavHost(container: AppContainer, nav: NavHostController = rememberNavCo
             IncidentDetailScreen(
                 vm, onBack = { nav.popBackStack() },
                 onOpenReply = { nav.navigate(Destinations.reply(it)) },
+                onCreateIssue = { nav.navigate(Destinations.createIssueRoute(it)) },
                 onOpenIncident = { nav.navigate(Destinations.incidentDetail(it)) },
             )
+        }
+        composable(Destinations.CREATE_ISSUE, arguments = listOf(navArgument("incidentId") { type = NavType.StringType })) { e ->
+            val id = android.net.Uri.decode(e.arguments?.getString("incidentId").orEmpty())
+            val vm: CreateIssueViewModel = viewModel(key = "create-$id", factory = vmFactory { CreateIssueViewModel(id, container) })
+            CreateIssueScreen(vm, onBack = { nav.popBackStack() })
         }
         composable(Destinations.NEW_SIGNAL) {
             ManualSignalScreen(container, onBack = { nav.popBackStack() }, onCreated = { id ->

@@ -44,6 +44,8 @@ import com.asoc.ping.domain.ai.Provenance
 import com.asoc.ping.domain.ai.SuggestionKind
 import com.asoc.ping.domain.model.Incident
 import com.asoc.ping.domain.model.IncidentStatus
+import com.asoc.ping.domain.model.ReplyChannel
+import com.asoc.ping.domain.model.ReplyChannels
 import com.asoc.ping.domain.model.Severity
 import com.asoc.ping.domain.model.Signal
 import com.asoc.ping.domain.model.SignalType
@@ -64,6 +66,7 @@ fun IncidentDetailScreen(
     viewModel: IncidentDetailViewModel,
     onBack: () -> Unit,
     onOpenReply: (String) -> Unit,
+    onCreateIssue: (String) -> Unit = {},
     onOpenIncident: (String) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -100,6 +103,9 @@ fun IncidentDetailScreen(
             item { SuggestionsPanel(state.suggestions, state.aiConfigured, state.busy, viewModel) }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Escalate", style = MaterialTheme.typography.titleMedium)
+                    OutlinedButton(onClick = { state.incident?.let { onCreateIssue(it.id) } }) { Text("Create GitHub issue…") }
+                    InfoText("Opens a draft you review and confirm. Nothing is posted until you do.")
                     Text("Organise", style = MaterialTheme.typography.titleMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { picker = "merge" }, enabled = state.others.isNotEmpty()) { Text("Merge into…") }
@@ -209,6 +215,8 @@ private fun SignalCard(signal: Signal, selected: Boolean, onToggle: () -> Unit, 
             Checkbox(checked = selected, onCheckedChange = { onToggle() })
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 ChannelTag(signal.type)
+                Text(ReplyChannels.origin(signal), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ReplyChannels.of(signal).let { ch -> Text("${ch.glyph} ${ch.label}", style = MaterialTheme.typography.labelSmall) }
                 Text(signal.title, style = MaterialTheme.typography.titleMedium)
                 Text(signal.body, style = MaterialTheme.typography.bodyMedium, maxLines = 6)
                 signal.rating?.let { Text("Rating: $it/5", style = MaterialTheme.typography.bodySmall) }
@@ -223,16 +231,9 @@ private fun SignalCard(signal: Signal, selected: Boolean, onToggle: () -> Unit, 
                     } else InfoText("Imported from a report: no review id, so it can't be replied to from here.")
                 }
                 if (signal.type == SignalType.EMAIL) {
-                    OutlinedButton(onClick = {
-                        val to = Regex("<([^>]+)>").find(signal.authorName.orEmpty())?.groupValues?.get(1) ?: signal.authorName.orEmpty()
-                        val i = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
-                            putExtra(Intent.EXTRA_EMAIL, arrayOf(to))
-                            putExtra(Intent.EXTRA_SUBJECT, if (signal.title.startsWith("Re:", true)) signal.title else "Re: ${signal.title}")
-                            putExtra(Intent.EXTRA_TEXT, "\n\n> " + signal.body.lines().take(12).joinToString("\n> "))
-                        }
-                        runCatching { context.startActivity(Intent.createChooser(i, "Reply in mail app")) }
-                    }) { Text("Reply in mail app") }
-                    InfoText("Ping never sends email. This opens your mail app with the thread pre-filled.")
+                    OutlinedButton(onClick = onReply) { Text("Reply by email…") }
+                } else if (signal.type == SignalType.GITHUB_ISSUE && ReplyChannels.of(signal) == ReplyChannel.GITHUB_COMMENT) {
+                    OutlinedButton(onClick = onReply) { Text(if (signal.replyState == com.asoc.ping.domain.model.ReplyState.SENT) "Comment again…" else "Comment…") }
                 }
             }
         }

@@ -50,8 +50,10 @@ data class ReplyLogEntity(
     val signalSourceKey: String,
     val textSent: String,
     val sentAt: Long,
-    val outcome: String,
+    val outcome: String, // SENT | FAILED | HANDED_OFF
     val httpStatus: Int?,
+    /** Where it went, e.g. `github:o/r#12`, a comment/issue URL, or `mailto:` for a mail hand-off. */
+    val destination: String? = null,
 )
 
 /** Fixed-window API quota counter (per package + method), persisted so it survives restarts. */
