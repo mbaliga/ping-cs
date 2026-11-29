@@ -46,6 +46,15 @@ class RoomRobolectricTest {
         db.query("SELECT COUNT(*) FROM source_health").use { assertEquals(true, it.moveToFirst()); assertEquals(0, it.getInt(0)) }
     }
 
+    @Test fun `room validates the whole 1 to 4 chain and keeps the reply log`() {
+        helper.createDatabase("mig14.db", 3).apply {
+            execSQL("INSERT INTO reply_log(signalSourceKey,textSent,sentAt,outcome,httpStatus) VALUES('play:p:1','hi',1,'SENT',200)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate("mig14.db", 4, true, Migrations.MIGRATION_1_2, Migrations.MIGRATION_2_3, Migrations.MIGRATION_3_4)
+        db.query("SELECT textSent, destination FROM reply_log").use { assertEquals(true, it.moveToFirst()); assertEquals("hi", it.getString(0)); assertEquals(true, it.isNull(1)) }
+    }
+
     @Test fun `new DAOs work on a real database`() = runBlocking {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(ctx, AppDatabase::class.java).allowMainThreadQueries().build()

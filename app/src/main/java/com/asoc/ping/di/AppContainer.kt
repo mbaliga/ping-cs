@@ -42,7 +42,7 @@ class AppContainer(context: Context) {
 
     val database: AppDatabase by lazy {
         Room.databaseBuilder(appContext, AppDatabase::class.java, AppDatabase.DATABASE_NAME)
-            .addMigrations(com.asoc.ping.data.db.Migrations.MIGRATION_1_2, com.asoc.ping.data.db.Migrations.MIGRATION_2_3)
+            .addMigrations(com.asoc.ping.data.db.Migrations.MIGRATION_1_2, com.asoc.ping.data.db.Migrations.MIGRATION_2_3, com.asoc.ping.data.db.Migrations.MIGRATION_3_4)
             .build()
     }
 
@@ -82,6 +82,14 @@ class AppContainer(context: Context) {
         val userProjects = projectRepository.projects().count { it.id != com.asoc.ping.domain.model.INBOX_PROJECT_ID }
         val boxes = database.projectDao().observeMailboxes().first().size
         com.asoc.ping.ui.firstrun.FirstRunPolicy.needed(userProjects, boxes, credentialStore.hasGithubToken(), settingsStore.firstRunDismissed)
+    }
+
+    val gitHubWriteClient: com.asoc.ping.data.github.GitHubWriteClient by lazy {
+        com.asoc.ping.data.github.GitHubWriteClient(okHttpClient, tokenProvider = { credentialStore.getGithubToken() })
+    }
+
+    val gitHubReplyRepository: com.asoc.ping.data.github.GitHubReplyRepository by lazy {
+        com.asoc.ping.data.github.GitHubReplyRepository(gitHubWriteClient, signalRepository, database.governanceDao())
     }
 
     val sourceHealthRecorder: com.asoc.ping.data.sync.SourceHealthRecorder by lazy {
