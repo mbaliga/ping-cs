@@ -13,6 +13,9 @@ jobs:
   build:
     name: Unit tests, lint, and APKs
     runs-on: ubuntu-latest
+    env:
+      # Job-level so the tag-only release steps can test it in `if:` (a step's own env is not visible there).
+      KS_B64: ${{ secrets.CSAPP_KEYSTORE_B64 }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -55,7 +58,6 @@ jobs:
       - name: Release APK (tags only, when signing secrets exist)
         if: startsWith(github.ref, 'refs/tags/v') && env.KS_B64 != ''
         env:
-          KS_B64: ${{ secrets.CSAPP_KEYSTORE_B64 }}
           CSAPP_KEYSTORE_PASSWORD: ${{ secrets.CSAPP_KEYSTORE_PASSWORD }}
           CSAPP_KEY_ALIAS: ${{ secrets.CSAPP_KEY_ALIAS }}
           CSAPP_KEY_PASSWORD: ${{ secrets.CSAPP_KEY_PASSWORD }}
@@ -66,8 +68,6 @@ jobs:
 
       - name: Upload release APK
         if: startsWith(github.ref, 'refs/tags/v') && env.KS_B64 != ''
-        env:
-          KS_B64: ${{ secrets.CSAPP_KEYSTORE_B64 }}
         uses: actions/upload-artifact@v4
         with:
           name: app-release-apk
