@@ -26,6 +26,7 @@ object PlainErrors {
             404 -> "GitHub cannot find this repo, or the token cannot see it. Check the name and the token's repository access."
             else -> e.httpStatus?.let { "GitHub answered with an error (HTTP $it). Try again later." } ?: (e.message ?: "GitHub request failed.")
         }
+        is com.asoc.ping.data.github.GitHubWriteException -> e.message.orEmpty()
         is PlayApiException -> when (e.httpStatus) {
             401, 403 -> "Google Play refused the service account. Check it is invited in Play Console with access to reviews."
             404 -> "Google Play cannot find this package name."

@@ -49,14 +49,14 @@ import kotlinx.serialization.json.jsonPrimitive
 @Composable
 fun ReplyScreen(viewModel: ReplyViewModel, onBack: () -> Unit) {
     val state by viewModel.uiState.collectAsState()
-    var confirming by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     val max = PlayReviewRepository.MAX_REPLY_CHARS
     val editing = state.previouslySent != null
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (editing) "Edit reply" else "Reply to review") },
+                title = { Text(when (state.channel) { com.asoc.ping.domain.model.ReplyChannel.PLAY -> if (editing) "Edit reply" else "Reply to review"; com.asoc.ping.domain.model.ReplyChannel.GITHUB_COMMENT -> "Comment on issue"; com.asoc.ping.domain.model.ReplyChannel.EMAIL_HANDOFF -> "Reply by email"; else -> "Reply" }) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
             )
         },
@@ -66,7 +66,10 @@ fun ReplyScreen(viewModel: ReplyViewModel, onBack: () -> Unit) {
             if (signal == null) { Text("Loading…"); return@Column }
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("★ ${signal.rating ?: "?"}/5 · ${signal.authorName ?: "Anonymous"}", style = MaterialTheme.typography.labelLarge)
+                    Text(com.asoc.ping.domain.model.ReplyChannels.origin(signal), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${state.channel.glyph} ${state.channel.label}", style = MaterialTheme.typography.labelMedium)
+                    if (signal.type == com.asoc.ping.domain.model.SignalType.PLAY_REVIEW) Text("★ ${signal.rating ?: "?"}/5 · ${signal.authorName ?: "Anonymous"}", style = MaterialTheme.typography.labelLarge)
+                    else Text(signal.title, style = MaterialTheme.typography.labelLarge)
                     Text(signal.body.ifBlank { "(no text)" }, style = MaterialTheme.typography.bodyMedium)
                     state.language?.let { Text("Review language: $it — reply in the same language", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     if (signal.editedAt != null && signal.repliedAt != null && signal.editedAt > signal.repliedAt) {
@@ -100,15 +103,29 @@ fun ReplyScreen(viewModel: ReplyViewModel, onBack: () -> Unit) {
                 label = { Text("Your reply") }, minLines = 4, isError = state.overLimit, modifier = Modifier.fillMaxWidth(),
                 supportingText = { Text("${state.length}/$max" + if (state.overLimit) " — too long for Play" else "") },
             )
-            Button(onClick = { confirming = true }, enabled = state.draftText.isNotBlank() && !state.overLimit && state.sendState != SendState.Sending) {
-                Text(if (editing) "Review changes…" else "Review & send…")
+            when (state.channel) {
+                com.asoc.ping.domain.model.ReplyChannel.PLAY, com.asoc.ping.domain.model.ReplyChannel.GITHUB_COMMENT -> {
+                    Button(onClick = viewModel::requestSend, enabled = state.draftText.isNotBlank() && !state.overLimit && state.sendState != SendState.Sending && !state.checking) {
+                        Text(if (state.checking) "Checking the repo…" else if (editing) "Review changes…" else "Review & send…")
+                    }
+                    InfoText("You'll see the exact text and where it goes, and confirm, before anything is sent. A failed send is never retried on its own.")
+                }
+                com.asoc.ping.domain.model.ReplyChannel.EMAIL_HANDOFF -> {
+                    Button(onClick = {
+                        viewModel.handoffToMail()?.let { d ->
+                            val i = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse(d.mailtoUri))
+                            runCatching { context.startActivity(android.content.Intent.createChooser(i, "Reply in mail app")) }
+                        }
+                    }, enabled = state.draftText.isNotBlank()) { Text("Open in mail app") }
+                    InfoText("Ping never sends email. This opens your mail app with the recipient, subject, thread reference and this text filled in; you send it there.")
+                }
+                com.asoc.ping.domain.model.ReplyChannel.NONE -> InfoText("This signal has no reply channel.")
             }
-            InfoText("You'll see the exact text and confirm before anything is sent to Google Play.")
 
             when (val s = state.sendState) {
                 SendState.Sending -> Text("Sending…")
-                SendState.Sent -> Text("✓ Sent.", style = MaterialTheme.typography.titleMedium)
-                is SendState.Failed -> Text("✕ Not sent: ${s.message}", color = MaterialTheme.colorScheme.error)
+                SendState.Sent -> Column { Text("✓ Sent.", style = MaterialTheme.typography.titleMedium); state.sentUrl?.let { Text(it, style = MaterialTheme.typography.bodySmall) } }
+                is SendState.Failed -> Text("✕ Not sent: ${s.message} Needs your attention. Review and confirm again to retry.", color = MaterialTheme.colorScheme.error)
                 SendState.Idle -> Unit
             }
 
@@ -116,7 +133,7 @@ fun ReplyScreen(viewModel: ReplyViewModel, onBack: () -> Unit) {
                 Text("Reply log", style = MaterialTheme.typography.titleMedium)
                 state.log.forEach { e ->
                     Text(
-                        "${DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(e.sentAt))} · ${e.outcome}" + (e.httpStatus?.let { " · HTTP $it" } ?: ""),
+                        "${DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(e.sentAt))} · ${e.outcome}" + (e.httpStatus?.let { " · HTTP $it" } ?: "") + (e.destination?.let { " · $it" } ?: ""),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Text(e.textSent, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -125,15 +142,15 @@ fun ReplyScreen(viewModel: ReplyViewModel, onBack: () -> Unit) {
         }
     }
 
-    if (confirming) {
+    state.pending?.let { o ->
         AlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text(if (editing) "Replace your public reply?" else "Send this public reply?") },
+            onDismissRequest = viewModel::cancelSend,
+            title = { Text(if (editing && o is PlayReply) "Replace your public reply?" else "Send this?") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val prev = state.previouslySent
-                    if (prev != null && prev != state.draftText) {
-                        val d = ReplyDiff.of(prev, state.draftText)
+                    if (o is PlayReply && prev != null && prev != o.exactText) {
+                        val d = ReplyDiff.of(prev, o.exactText)
                         Text("Changes", style = MaterialTheme.typography.labelLarge)
                         Text(buildAnnotatedString {
                             append(d.prefix)
@@ -142,13 +159,24 @@ fun ReplyScreen(viewModel: ReplyViewModel, onBack: () -> Unit) {
                             append(d.suffix)
                         })
                     }
+                    Text("Goes to: ${o.destination}", style = MaterialTheme.typography.labelLarge)
                     Text("Exact text that will be posted:", style = MaterialTheme.typography.labelLarge)
-                    Text("“${state.draftText}”")
-                    InfoText("It is posted publicly under your developer name on Google Play.")
+                    Text("“${o.exactText}”")
+                    InfoText(visibilityLine(o))
                 }
             },
-            confirmButton = { Button(onClick = { confirming = false; viewModel.confirmAndSend(state.draftText) }) { Text("Send to Google Play") } },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text("Cancel") } },
+            confirmButton = { Button(onClick = viewModel::confirmAndSend) { Text(if (o is PlayReply) "Send to Google Play" else "Post to GitHub") } },
+            dismissButton = { TextButton(onClick = viewModel::cancelSend) { Text("Cancel") } },
         )
+    }
+}
+
+/** The public/private line shown in every confirm dialog. */
+fun visibilityLine(o: Outbound): String = when (o) {
+    is PlayReply -> "⚠ This will be public: it is posted under your developer name on Google Play."
+    else -> when (o.isPublic) {
+        false -> "This repo is private; only people with access will see it."
+        true -> "⚠ This will be public: anyone can read it on GitHub."
+        null -> "⚠ Could not check whether this repo is public. Treat this as public."
     }
 }

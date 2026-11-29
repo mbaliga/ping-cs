@@ -40,4 +40,14 @@ object Migrations {
             MIGRATION_2_3_SQL.forEach { db.execSQL(it) }
         }
     }
+
+    val MIGRATION_3_4_SQL: List<String> = listOf(
+        "ALTER TABLE `reply_log` ADD COLUMN `destination` TEXT",
+    )
+
+    val MIGRATION_3_4 = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            MIGRATION_3_4_SQL.forEach { db.execSQL(it) }
+        }
+    }
 }

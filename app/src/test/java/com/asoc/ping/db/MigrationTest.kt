@@ -71,4 +71,16 @@ class MigrationTest {
         assertEquals(describe(fresh), describe(migrated))
         migrated.createStatement().executeQuery("SELECT name FROM projects").use { assertTrue(it.next()); assertEquals("P", it.getString(1)) }
     }
+
+    @Test fun `migration 3 to 4 adds reply_log destination and keeps existing log rows`() {
+        val migrated = DriverManager.getConnection("jdbc:sqlite::memory:")
+        val fresh = DriverManager.getConnection("jdbc:sqlite::memory:")
+        create(migrated, 3)
+        migrated.createStatement().execute("INSERT INTO reply_log(signalSourceKey,textSent,sentAt,outcome,httpStatus) VALUES('play:p:1','hi',1,'SENT',200)")
+        Migrations.MIGRATION_3_4_SQL.forEach { migrated.createStatement().execute(it) }
+        create(fresh, 4)
+
+        assertEquals(describe(fresh), describe(migrated))
+        migrated.createStatement().executeQuery("SELECT textSent, destination FROM reply_log").use { assertTrue(it.next()); assertEquals("hi", it.getString(1)); assertEquals(null, it.getString(2)) }
+    }
 }
