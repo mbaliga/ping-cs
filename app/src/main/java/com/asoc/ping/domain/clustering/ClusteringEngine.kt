@@ -5,6 +5,8 @@ import com.asoc.ping.domain.model.IncidentStatus
 import com.asoc.ping.domain.model.Severity
 import com.asoc.ping.domain.model.Signal
 import java.util.concurrent.TimeUnit
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /** Outcome of a clustering pass: which signals should be (re)assigned and which incidents are new. */
 data class ClusteringResult(
@@ -48,7 +50,7 @@ class ClusteringEngine(
 
         // Pass 1: try to attach each new signal to an existing open incident.
         for (signal in unclusteredSignals) {
-            val bestIncident = findBestMatchingIncident(signal, openIncidents, signalsByIncidentId)
+            val bestIncident = findAnchorMatch(signal, openIncidents, signalsByIncidentId) ?: findBestMatchingIncident(signal, openIncidents, signalsByIncidentId)
             if (bestIncident != null) {
                 assignments[signal.sourceKey] = bestIncident.id
             } else {
@@ -80,10 +82,19 @@ class ClusteringEngine(
             if (ra != rb) parent[ra] = rb
         }
 
+        // Recognised crash reports with the same anchor (app + exception class + top app frame) are
+        // the same crash: group them whatever their text looks like.
+        val anchors = ordered.map { anchorOf(it) }
+        for (i in ordered.indices) {
+            val a = anchors[i] ?: continue
+            for (j in (i + 1) until ordered.size) if (anchors[j] == a) union(i, j)
+        }
+
         val tokenCache = ordered.map { TextSimilarity.tokenize(it.title + " " + it.body) }
         for (i in ordered.indices) {
             for (j in (i + 1) until ordered.size) {
                 if (Math.abs(ordered[i].createdAt - ordered[j].createdAt) > maxTimeWindowMillis) continue
+                if (anchors[i] != null && anchors[j] != null && anchors[i] != anchors[j]) continue // two different crashes are never one incident
                 val sim = TextSimilarity.jaccard(tokenCache[i], tokenCache[j])
                 if (sim >= similarityThreshold) union(i, j)
             }
@@ -122,6 +133,20 @@ class ClusteringEngine(
         return ClusteringResult(signalAssignments = assignments, newIncidents = newIncidents)
     }
 
+    /** The open incident (stable id order) that already holds a signal with this signal's crash anchor. */
+    private fun findAnchorMatch(
+        signal: Signal,
+        openIncidents: List<Incident>,
+        signalsByIncidentId: Map<String, List<Signal>>,
+    ): Incident? {
+        val anchor = anchorOf(signal) ?: return null
+        return openIncidents.sortedBy { it.id }.firstOrNull { inc -> signalsByIncidentId[inc.id].orEmpty().any { anchorOf(it) == anchor } }
+    }
+
+    private fun anchorOf(s: Signal): String? = s.metadataJson?.let { m ->
+        runCatching { kotlinx.serialization.json.Json.parseToJsonElement(m).jsonObject["reportAnchor"]?.jsonPrimitive?.content }.getOrNull()
+    }
+
     private fun findBestMatchingIncident(
         signal: Signal,
         openIncidents: List<Incident>,
@@ -135,6 +160,9 @@ class ClusteringEngine(
             val members = signalsByIncidentId[incident.id].orEmpty()
             for (member in members) {
                 if (Math.abs(member.createdAt - signal.createdAt) > maxTimeWindowMillis) continue
+                val sa = anchorOf(signal)
+                val ma = anchorOf(member)
+                if (sa != null && ma != null && sa != ma) continue // different crash anchors: never merged by text
                 val score = TextSimilarity.jaccard(signalTokens, TextSimilarity.tokenize(member.title + " " + member.body))
                 if (score >= bestScore) {
                     bestScore = score
