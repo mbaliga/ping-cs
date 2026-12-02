@@ -1,6 +1,9 @@
 package com.asoc.ping.ui.rooms
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -60,16 +63,24 @@ fun RoomSection(title: String, count: Int? = null, modifier: Modifier = Modifier
  * One line: mark (glyph + word) · app · text · age. The mark's word is always present (rule 9), and
  * TalkBack reads the line as one sentence.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun RoomLine(glyph: String, mark: String, app: String, text: String, trailing: String?, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
+fun RoomLine(glyph: String, mark: String, app: String, text: String, trailing: String?, onClick: (() -> Unit)?, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, longClickLabel: String? = null) {
     val c = LocalHyleColors.current
     val said = listOfNotNull(mark, app, text, trailing).joinToString(", ")
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .clearAndSetSemantics { contentDescription = said; if (onClick != null) role = Role.Button }
+            .then(
+                if (onClick != null) Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = longClickLabel)
+                else Modifier,
+            )
+            .clearAndSetSemantics {
+                contentDescription = said
+                if (onClick != null) { role = Role.Button; onClick(action = { onClick(); true }) }
+                if (onLongClick != null) onLongClick(label = longClickLabel) { onLongClick(); true }
+            }
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

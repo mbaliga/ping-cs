@@ -138,6 +138,7 @@ fun CsAppNavHost(
                 vm, onBack = { nav.popBackStack() },
                 onOpenReply = { nav.navigate(Destinations.reply(it)) },
                 onCreateIssue = { nav.navigate(Destinations.createIssueRoute(it)) },
+                onReplyAll = { nav.navigate(Destinations.replyAll(it)) },
                 onOpenIncident = { nav.navigate(Destinations.incidentDetail(it)) },
             )
         }
@@ -145,6 +146,11 @@ fun CsAppNavHost(
             val id = android.net.Uri.decode(e.arguments?.getString("incidentId").orEmpty())
             val vm: CreateIssueViewModel = viewModel(key = "create-$id", factory = vmFactory { CreateIssueViewModel(id, container) })
             CreateIssueScreen(vm, onBack = { nav.popBackStack() })
+        }
+        composable(Destinations.REPLY_ALL, arguments = listOf(navArgument("incidentId") { type = NavType.StringType })) { e ->
+            val id = android.net.Uri.decode(e.arguments?.getString("incidentId").orEmpty())
+            val vm: com.asoc.ping.ui.incident.ClusterReplyViewModel = viewModel(key = "all-$id", factory = vmFactory { com.asoc.ping.ui.incident.ClusterReplyViewModel(id, container) })
+            com.asoc.ping.ui.incident.ClusterReplyScreen(vm, onBack = { nav.popBackStack() }, onOpenReply = { nav.navigate(Destinations.reply(it)) })
         }
         composable(Destinations.NEW_SIGNAL) {
             ManualSignalScreen(container, onBack = { nav.popBackStack() }, onCreated = { id ->

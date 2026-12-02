@@ -40,6 +40,9 @@ class AppContainer(context: Context) {
 
     val settingsStore: AppSettingsStore by lazy { AppSettingsStore(appContext) }
 
+    /** Macros, tone line, releases and Inbox snoozes. */
+    val macroStore: com.asoc.ping.data.macros.MacroStore by lazy { com.asoc.ping.data.macros.MacroStore(settingsStore) }
+
     /** The Guidance dial, observable so the whole UI follows a change made in Settings. */
     val guidance: kotlinx.coroutines.flow.MutableStateFlow<com.asoc.ping.ui.guidance.Guidance> by lazy {
         kotlinx.coroutines.flow.MutableStateFlow(com.asoc.ping.ui.guidance.Guidance.parse(settingsStore.guidance))
@@ -152,6 +155,7 @@ class AppContainer(context: Context) {
         com.asoc.ping.domain.ai.SuggestionService(
             provider = { currentProvider() }, dao = database.governanceDao(),
             incidents = incidentRepository, signals = signalRepository,
+            tone = { settingsStore.toneLine },
         )
     }
 
@@ -164,7 +168,8 @@ class AppContainer(context: Context) {
     fun playServiceAccountAuthForValidation(): PlayServiceAccountAuth = playServiceAccountAuth
 
     private val playReviewsApiClient: PlayReviewsApiClient by lazy {
-        PlayReviewsApiClient(okHttpClient, playServiceAccountAuth)
+        // Ask Google to translate reviews into the phone's language; the original stays the signal body.
+        PlayReviewsApiClient(okHttpClient, playServiceAccountAuth, translationLanguage = { java.util.Locale.getDefault().language })
     }
 
     val playReviewRepository: PlayReviewRepository by lazy {

@@ -43,6 +43,9 @@ data class ReplyUiState(
     val checking: Boolean = false,
     /** True until the first public send is confirmed: the review sheet then shows the note in full. */
     val firstPublicSend: Boolean = false,
+    val macros: List<com.asoc.ping.data.macros.Macro> = emptyList(),
+    /** Variables a macro could not fill; shown so nothing is sent with a placeholder in it. */
+    val unresolved: List<String> = emptyList(),
 ) {
     val channel: ReplyChannel get() = signal?.let(ReplyChannels::of) ?: ReplyChannel.NONE
     val length get() = draftText.length
@@ -52,6 +55,10 @@ data class ReplyUiState(
         runCatching { Json.parseToJsonElement(it).jsonObject["lang"]?.jsonPrimitive?.content }.getOrNull()?.takeIf { l -> l.isNotBlank() }
     }
     val previouslySent: String? get() = signal?.sentReplyText
+    /** Google Play's translation of the review, when it supplied one. */
+    val translation: String? get() = signal?.metadataJson?.let {
+        runCatching { Json.parseToJsonElement(it).jsonObject["translation"]?.jsonPrimitive?.content }.getOrNull()?.takeIf { t -> t.isNotBlank() }
+    }
 }
 
 /**
@@ -75,13 +82,25 @@ class ReplyViewModel(private val sourceKey: String, private val c: AppContainer)
         }
         viewModelScope.launch { c.database.governanceDao().observeReplyLog(sourceKey).collect { l -> _ui.update { it.copy(log = l) } } }
         viewModelScope.launch { sender.pending.collect { p -> _ui.update { it.copy(pending = p) } } }
+        viewModelScope.launch { c.macroStore.macros.collect { m -> _ui.update { it.copy(macros = m) } } }
     }
 
     fun updateDraft(input: String) {
         // Play's limit is a wall: the text cannot grow past it (04-ROOMS-UX §4).
         val text = if (_ui.value.channel == ReplyChannel.PLAY) input.take(PlayReviewRepository.MAX_REPLY_CHARS) else input
-        _ui.update { it.copy(draftText = text, sendState = SendState.Idle) }
+        _ui.update { it.copy(draftText = text, sendState = SendState.Idle, unresolved = it.unresolved.filter { v -> text.contains(v) }) }
         viewModelScope.launch { c.signalRepository.updateReplyDraft(sourceKey, text) }
+    }
+
+    /** Fills the composer from a macro (still a draft; nothing is sent). Unfilled variables are flagged. */
+    fun insertMacro(m: com.asoc.ping.data.macros.Macro) {
+        val sig = _ui.value.signal ?: return
+        viewModelScope.launch {
+            val app = c.projectRepository.find(sig.projectId)?.name
+            val r = com.asoc.ping.data.macros.Macros.resolve(m.body, com.asoc.ping.data.macros.Macros.varsFor(sig, app, c.macroStore.latestRelease(sig.projectId)))
+            updateDraft(r.text)
+            _ui.update { it.copy(unresolved = r.unresolved) }
+        }
     }
 
     fun requestAiDraft() {

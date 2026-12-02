@@ -54,6 +54,52 @@ class ProjectDetailViewModel(private val projectId: String, private val c: AppCo
     private val _status = MutableStateFlow<String?>(null)
     val status: StateFlow<String?> = _status.asStateFlow()
 
+    // ---- releases (C4): typed by the user; drive {version}/{changelog} and "close with release"
+    val releases: StateFlow<List<com.asoc.ping.data.macros.Release>> = c.macroStore.releases
+        .let { f -> kotlinx.coroutines.flow.flow { f.collect { m -> emit(m[projectId].orEmpty()) } } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** Open incidents of this project, for "which incidents does this release close?". */
+    val openIncidents: StateFlow<List<com.asoc.ping.domain.model.Incident>> = c.incidentRepository.observeAll()
+        .let { f -> kotlinx.coroutines.flow.flow { f.collect { l -> emit(l.filter { it.projectId == projectId && (it.status == com.asoc.ping.domain.model.IncidentStatus.OPEN || it.status == com.asoc.ping.domain.model.IncidentStatus.ACKNOWLEDGED) }) } } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val macros = c.macroStore.macros
+
+    fun addRelease(version: String, notes: String) {
+        if (version.isBlank()) return
+        c.macroStore.addRelease(projectId, version, notes); _status.value = "Release ${version.trim()} added"
+    }
+
+    fun deleteRelease(version: String) = c.macroStore.deleteRelease(projectId, version)
+
+    /** Preview of "close with release": incidents to resolve and the drafts it would write. Changes nothing. */
+    suspend fun previewClose(release: com.asoc.ping.data.macros.Release, incidentIds: Set<String>, template: String): com.asoc.ping.data.macros.ClosePlan {
+        val chosen = openIncidents.value.filter { it.id in incidentIds }
+        val signals = c.signalRepository.getByIncidentIds(chosen.map { it.id }).values.flatten()
+        return com.asoc.ping.data.macros.ReleaseClose.plan(chosen, signals, release, template, project.value?.name)
+    }
+
+    /** Resolves the chosen incidents and writes the drafts. Local only: nothing is sent. */
+    fun closeWithRelease(release: com.asoc.ping.data.macros.Release, incidentIds: Set<String>, template: String) {
+        viewModelScope.launch {
+            val plan = previewClose(release, incidentIds, template)
+            plan.resolve.forEach { c.incidentRepository.updateStatus(it.id, com.asoc.ping.domain.model.IncidentStatus.RESOLVED) }
+            val ready = plan.drafts.filter { it.second.unresolved.isEmpty() }
+            ready.forEach { (s, r) -> c.signalRepository.updateReplyDraft(s.sourceKey, r.text) }
+            _status.value = "Resolved ${plan.resolve.size} incident(s) with ${release.version}; ${ready.size} reply draft(s) waiting in Replies → Drafts (not sent)."
+        }
+    }
+
+    // ---- Play quota (C4): read-only, per Play package source
+    private val _quota = MutableStateFlow<Map<String, Pair<Int, Long?>>>(emptyMap())
+    val quota: StateFlow<Map<String, Pair<Int, Long?>>> = _quota.asStateFlow()
+
+    fun refreshQuota() = viewModelScope.launch {
+        val pkgs = c.projectRepository.sources(projectId).filter { it.kind == SourceKind.PLAY_PACKAGE }.map { it.value }
+        _quota.value = pkgs.associateWith { c.playReviewRepository.remainingReplies(it) }
+    }
+
     fun addSource(kind: SourceKind, value: String) {
         val v = value.trim()
         if (v.isEmpty()) return

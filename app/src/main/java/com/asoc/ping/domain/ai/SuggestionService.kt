@@ -44,6 +44,8 @@ class SuggestionService(
     private val prompts: PromptSource = ResourcePrompts,
     private val now: () -> Long = { System.currentTimeMillis() },
     private val newId: () -> String = { UUID.randomUUID().toString() },
+    /** The user's tone line (Settings → Macros), appended to every reply draft request. */
+    private val tone: () -> String? = { null },
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -113,7 +115,8 @@ class SuggestionService(
 
     suspend fun suggestReply(signal: Signal): SuggestionEntity {
         val p = requireProvider()
-        val user = "Review (${signal.rating ?: "?"} stars):\n${signal.body.take(1200)}"
+        val toneLine = tone()?.trim()?.takeIf { it.isNotEmpty() }?.let { "\n\nTone the reply must follow: $it" }.orEmpty()
+        val user = "Review (${signal.rating ?: "?"} stars):\n${signal.body.take(1200)}$toneLine"
         val c = p.complete(prompts.load("reply.v1"), user, maxTokens = 300, temperature = 0.4)
         val text = DraftFilter.clean(c.text)
         return store(SuggestionKind.REPLY_DRAFT, "SIGNAL", signal.sourceKey, buildJsonObject { put("text", text) }, c, "reply.v1")

@@ -18,7 +18,8 @@ class InboxViewModel(private val c: AppContainer, private val now: () -> Long = 
         c.incidentRepository.observeAll(),
         c.signalRepository.observeAll(),
         c.database.governanceDao().observePending(),
-    ) { projects, incidents, signals, pending -> InboxModel.build(projects, incidents, signals, pending, now()) }
+        c.macroStore.snoozes,
+    ) { projects, incidents, signals, pending, snoozes -> InboxModel.build(projects, incidents, signals, pending, now(), snoozedUntil = snoozes) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     private val _syncing = MutableStateFlow(false)
@@ -40,6 +41,12 @@ class InboxViewModel(private val c: AppContainer, private val now: () -> Long = 
     }
 
     fun consumeMessage() { _message.value = null }
+
+    /** Local only: hide an incident from the Inbox for a day. */
+    fun snoozeDay(incidentId: String) {
+        c.macroStore.snooze(incidentId, now() + 24L * 3600 * 1000)
+        _message.value = "Snoozed for a day. It comes back by itself."
+    }
 }
 
 class RepliesViewModel(c: AppContainer) : ViewModel() {

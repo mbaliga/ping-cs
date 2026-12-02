@@ -94,3 +94,16 @@ desktop-mode display with a hardware keyboard (for example the RedMagic with an 
 | M-1 | ASOM not running | Settings → Models → Check ASOM with ASOM closed | "✕ ASOM is not running on this phone…" | ☐ |
 | M-2 | ASOM running | Start ASOM's server with one model; Check ASOM; tap the model | It is listed with ◉; "Now drafting with ◉ On this phone · ASOM · <model>"; an AI draft on a reply shows the on-device badge | ☐ |
 | M-3 | Catalogue fit | Open the Catalogue on the RedMagic | The recommended model is marked; fit marks match the phone's memory | ☐ |
+
+## Credibility features (C4, owner-run)
+
+**NEEDS-DEVICE-VALIDATION.**
+
+| # | Check | How | Expected | Result |
+|---|---|---|---|---|
+| K-1 | Macro | Reply to a review → tap the "Fixed in release" macro with no release yet | `{version}` and `{changelog}` stay visible and flagged; Review & send is disabled until you fill them | ☐ |
+| K-2 | Reply to all | On an incident with 2+ unanswered signals → Reply to all open → Save drafts | Each signal has its own draft in Replies → Drafts; nothing was sent; each sends on its own hold | ☐ |
+| K-3 | Release close | Project → add release 1.2.1 → Close incidents… → pick two → Resolve and draft | Both incidents resolved; drafts with 1.2.1 and the notes; nothing sent | ☐ |
+| K-4 | Translation | A review in another language | The original text is the review; "Translation (Google Play)" appears beside it | ☐ |
+| K-5 | Spike alert | With notifications on, threshold 2 within 24 h, receive two 1★ reviews | One "▼ 2 low ratings for <app>" notification; not repeated on the next sync | ☐ |
+| K-6 | Snooze | Long-press an Open line in the Inbox | It disappears with "Snoozed for a day"; "◌ 1 snoozed" shows; it returns after a day | ☐ |

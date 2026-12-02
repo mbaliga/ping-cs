@@ -28,6 +28,8 @@ data class SettingsUiState(
     val hasAiKey: Boolean = false,
     val intervalMinutes: Int = 30,
     val notifyNew: Boolean = false,
+    val spikeThreshold: Int = 5,
+    val spikeWindowHours: Int = 24,
     val busy: Boolean = false,
     val status: String? = null,
 )
@@ -51,6 +53,8 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
         hasAiKey = !c.credentialStore.getSecret(AppContainer.AI_KEY).isNullOrBlank(),
         intervalMinutes = c.settingsStore.pollIntervalMinutes,
         notifyNew = c.settingsStore.notifyNewSignals,
+        spikeThreshold = c.settingsStore.spikeThreshold,
+        spikeWindowHours = c.settingsStore.spikeWindowHours,
     )
 
     private fun say(msg: String) = _ui.update { it.copy(status = msg) }
@@ -72,6 +76,18 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     fun setGuidance(g: com.asoc.ping.ui.guidance.Guidance) = c.setGuidance(g)
+
+    val macros = c.macroStore.macros
+    val tone = c.macroStore.tone
+    fun saveMacro(name: String, body: String) { c.macroStore.saveMacro(com.asoc.ping.data.macros.Macro(name.trim(), body.trim())); say("Macro saved") }
+    fun deleteMacro(name: String) { c.macroStore.deleteMacro(name.trim()); say("Macro deleted") }
+    fun setTone(line: String) { c.macroStore.setTone(line); say("Tone line saved") }
+
+    fun setSpike(threshold: Int, windowHours: Int) {
+        c.settingsStore.spikeThreshold = threshold.coerceIn(0, 999)
+        c.settingsStore.spikeWindowHours = windowHours.coerceIn(0, 999)
+        _ui.value = load().copy(status = if (threshold <= 0 || windowHours <= 0) "Low-rating alert off" else "Alert at $threshold low ratings within $windowHours h")
+    }
 
     fun setInterval(minutes: Int) {
         c.settingsStore.pollIntervalMinutes = minutes

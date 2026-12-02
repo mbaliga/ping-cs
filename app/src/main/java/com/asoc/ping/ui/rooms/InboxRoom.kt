@@ -35,7 +35,7 @@ fun InboxRoom(
     val syncing by vm.syncing.collectAsState()
     val message by vm.message.collectAsState()
     LaunchedEffect(message) { message?.let { onMessage(it); vm.consumeMessage() } }
-    InboxContent(inbox, syncing, System.currentTimeMillis(), headerDrag, onOpenIncident, onOpenReply, vm::syncNow, onOverview, onNewSignal, onOpenProjects)
+    InboxContent(inbox, syncing, System.currentTimeMillis(), headerDrag, onOpenIncident, onOpenReply, vm::syncNow, onOverview, onNewSignal, onOpenProjects, onSnooze = vm::snoozeDay)
 }
 
 /** Stateless Inbox (screenshots render it with fixed data). */
@@ -52,6 +52,7 @@ fun InboxContent(
     onOverview: () -> Unit,
     onNewSignal: () -> Unit,
     onOpenProjects: () -> Unit,
+    onSnooze: (String) -> Unit = {},
 ) {
     var showQuiet by rememberSaveable { mutableStateOf(false) }
     fun open(t: InboxTarget) = when (t) {
@@ -79,8 +80,13 @@ fun InboxContent(
                 }
                 if (box.open.isNotEmpty()) {
                     item { RoomSection("Open", box.open.size) }
-                    items(box.open, key = { it.key }) { RoomLine(it.glyph, it.mark, it.app, it.text, InboxModel.age(now, it.at), { open(it.target) }) }
+                    items(box.open, key = { it.key }) { item ->
+                        val id = (item.target as? InboxTarget.Incident)?.id
+                        RoomLine(item.glyph, item.mark, item.app, item.text, InboxModel.age(now, item.at), { open(item.target) },
+                            onLongClick = id?.let { { onSnooze(it) } }, longClickLabel = "Snooze for a day")
+                    }
                 }
+                if (box.snoozed > 0) item { RoomNote("◌ ${box.snoozed} snoozed. They come back by themselves.") }
                 if (box.quiet.isNotEmpty()) {
                     item { RoomSection("Quiet", box.quiet.size) }
                     item { HyleChip(selected = showQuiet, onClick = { showQuiet = !showQuiet }, label = if (showQuiet) "Hide quiet" else "Show quiet", modifier = Modifier.padding(horizontal = 20.dp)) }
