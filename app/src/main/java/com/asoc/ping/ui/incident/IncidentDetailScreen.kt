@@ -67,6 +67,7 @@ fun IncidentDetailScreen(
     onBack: () -> Unit,
     onOpenReply: (String) -> Unit,
     onCreateIssue: (String) -> Unit = {},
+    onReplyAll: (String) -> Unit = {},
     onOpenIncident: (String) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -103,6 +104,9 @@ fun IncidentDetailScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Escalate", style = MaterialTheme.typography.titleMedium)
                     com.asystemofcells.hyle.cells.HyleButton("Create GitHub issue…", onClick = { state.incident?.let { onCreateIssue(it.id) } }, secondary = true)
+                    if (state.signals.count { it.replyState == com.asoc.ping.domain.model.ReplyState.NONE && com.asoc.ping.domain.model.ReplyChannels.of(it) != com.asoc.ping.domain.model.ReplyChannel.NONE } > 1) {
+                        com.asystemofcells.hyle.cells.HyleButton("Reply to all open…", onClick = { state.incident?.let { onReplyAll(it.id) } }, secondary = true)
+                    }
                     InfoText("Opens a draft you review and confirm. Nothing is posted until you do.")
                     Text("Organise", style = MaterialTheme.typography.titleMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

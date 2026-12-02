@@ -71,6 +71,11 @@ fun ReplyScreen(viewModel: ReplyViewModel, onBack: () -> Unit) {
                     if (signal.type == com.asoc.ping.domain.model.SignalType.PLAY_REVIEW) Text("★ ${signal.rating ?: "?"}/5 · ${signal.authorName ?: "Anonymous"}", style = MaterialTheme.typography.labelLarge)
                     else Text(signal.title, style = MaterialTheme.typography.labelLarge)
                     Text(signal.body.ifBlank { "(no text)" }, style = MaterialTheme.typography.bodyMedium)
+                    // Google's translation, when Play supplied one; the original above is always shown.
+                    state.translation?.let {
+                        Text("Translation (Google Play)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                        Text(it, style = MaterialTheme.typography.bodyMedium)
+                    }
                     state.language?.let { Text("Review language: $it — reply in the same language", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     if (signal.editedAt != null && signal.repliedAt != null && signal.editedAt > signal.repliedAt) {
                         Text("◐ This review was edited after your reply.", style = MaterialTheme.typography.bodySmall)
@@ -82,6 +87,13 @@ fun ReplyScreen(viewModel: ReplyViewModel, onBack: () -> Unit) {
                 com.asystemofcells.hyle.cells.HyleButton(if (state.aiBusy) "Drafting…" else "Draft with AI", onClick = viewModel::requestAiDraft, enabled = !state.aiBusy, secondary = true)
             } else InfoText("AI drafting is off. Set a model in Settings to enable it; you can always write the reply yourself.")
             state.aiError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            if (state.channel != com.asoc.ping.domain.model.ReplyChannel.NONE && state.macros.isNotEmpty()) {
+                Text("Macros", style = MaterialTheme.typography.labelLarge)
+                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(state.macros.size) { i -> val m = state.macros[i]; com.asystemofcells.hyle.cells.HyleChip(selected = false, onClick = { viewModel.insertMacro(m) }, label = m.name) }
+                }
+                if (state.unresolved.isNotEmpty()) Text("◌ Fill in before sending: ${state.unresolved.joinToString(" ")}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
             var showSuggestion by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
             val guidance = com.asoc.ping.ui.guidance.LocalGuidance.current
             if (state.aiDraft != null && !guidance.suggestionExpanded && !showSuggestion) {
@@ -116,7 +128,7 @@ fun ReplyScreen(viewModel: ReplyViewModel, onBack: () -> Unit) {
                     com.asystemofcells.hyle.cells.HyleButton(
                         if (state.checking) "Checking the repo…" else if (editing) "Review changes…" else "Review & send…",
                         onClick = viewModel::requestSend,
-                        enabled = state.draftText.isNotBlank() && !state.overLimit && state.sendState != SendState.Sending && !state.checking,
+                        enabled = state.draftText.isNotBlank() && !state.overLimit && state.sendState != SendState.Sending && !state.checking && state.unresolved.isEmpty(),
                     )
                     InfoText("You'll see the exact text and where it goes, and confirm, before anything is sent. A failed send is never retried on its own.")
                 }

@@ -47,6 +47,39 @@ class AppSettingsStore(context: Context) {
         get() = prefs.getString("ai_model", null)
         set(value) = prefs.edit().putString("ai_model", value).apply()
 
+    /** Named replies (JSON list of Macro); null = never edited, so the starters apply. */
+    var macrosJson: String?
+        get() = prefs.getString("macros", null)
+        set(value) = prefs.edit().putString("macros", value).apply()
+
+    /** One line the AI must respect when drafting, e.g. "Warm, brief, no exclamation marks". */
+    var toneLine: String
+        get() = prefs.getString("tone_line", "").orEmpty()
+        set(value) = prefs.edit().putString("tone_line", value).apply()
+
+    /** Releases per project (JSON map projectId -> [Release]). */
+    var releasesJson: String?
+        get() = prefs.getString("releases", null)
+        set(value) = prefs.edit().putString("releases", value).apply()
+
+    /** Inbox snoozes (JSON map incidentId -> until millis). Local only. */
+    var snoozesJson: String?
+        get() = prefs.getString("snoozes", null)
+        set(value) = prefs.edit().putString("snoozes", value).apply()
+
+    /** Spike alert thresholds (on the same opt-in as new-signal notifications). */
+    var spikeThreshold: Int
+        get() = prefs.getInt("spike_threshold", 5)
+        set(value) = prefs.edit().putInt("spike_threshold", value).apply()
+    var spikeWindowHours: Int
+        get() = prefs.getInt("spike_window_hours", 24)
+        set(value) = prefs.edit().putInt("spike_window_hours", value).apply()
+
+    /** Touch feedback from Hyle cells (tap, hold-to-send confirm). On by default; off silences all of it. */
+    var haptics: Boolean
+        get() = prefs.getBoolean("haptics", true)
+        set(value) = prefs.edit().putBoolean("haptics", value).apply()
+
     /** Guidance dial: GUIDE / WORK / EXPERT (see ui.guidance.Guidance). */
     var guidance: String?
         get() = prefs.getString("guidance", null)

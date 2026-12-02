@@ -19,6 +19,8 @@ class PlayReviewsApiClient(
     private val httpClient: OkHttpClient,
     private val auth: PlayServiceAccountAuth,
     private val baseUrl: String = "https://androidpublisher.googleapis.com/androidpublisher/v3",
+    /** Language to ask Google to translate reviews into (BCP-47, e.g. "en"); null = no translation. */
+    private val translationLanguage: () -> String? = { null },
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -31,6 +33,7 @@ class PlayReviewsApiClient(
         do {
             val urlBuilder = "$baseUrl/applications/$packageName/reviews".toHttpUrl().newBuilder()
                 .addQueryParameter("maxResults", "100")
+            translationLanguage()?.takeIf { it.isNotBlank() }?.let { urlBuilder.addQueryParameter("translationLanguage", it) }
             pageToken?.let { urlBuilder.addQueryParameter("token", it) }
 
             val request = Request.Builder()

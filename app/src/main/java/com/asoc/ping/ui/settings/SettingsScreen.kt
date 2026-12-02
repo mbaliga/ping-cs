@@ -151,6 +151,30 @@ fun SettingsRoom(vm: SettingsViewModel, headerDrag: Modifier, onOpenModels: () -
                         Text(if (s.notifyNew) "✓ Notify me of new signals" else "○ Notify me of new signals", style = MaterialTheme.typography.bodyLarge)
                     }
                     InfoText("After a background sync, one notification per app with new unanswered reviews, issues or mail. The lock screen shows counts only. Off by default.")
+                    if (s.notifyNew) {
+                        var n by remember(s.spikeThreshold) { mutableStateOf(s.spikeThreshold.toString()) }
+                        var w by remember(s.spikeWindowHours) { mutableStateOf(s.spikeWindowHours.toString()) }
+                        Text("Low-rating alert", style = MaterialTheme.typography.titleMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            HyleField(n, { n = it.filter(Char::isDigit).take(3) }, label = "Reviews rated 1–2★", modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                            HyleField(w, { w = it.filter(Char::isDigit).take(3) }, label = "within hours", modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                        }
+                        HyleButton("Save alert", onClick = { vm.setSpike(n.toIntOrNull() ?: 0, w.toIntOrNull() ?: 0) }, secondary = true)
+                        InfoText("Alerts once when that many low ratings for one app arrive within the window. 0 turns it off.")
+                    }
+                }
+            }
+
+            item { MacrosSection(vm) }
+
+            item {
+                Section("Feel", null) {
+                    val hapticsOn by vm.haptics.collectAsState()
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        com.asystemofcells.hyle.cells.HyleSwitch(checked = hapticsOn, onCheckedChange = vm::setHaptics)
+                        Text(if (hapticsOn) "✓ Haptics" else "○ Haptics", style = MaterialTheme.typography.bodyLarge)
+                    }
+                    InfoText("A tick on taps and a confirm pulse when a held Send completes. Ping has no sounds.")
                 }
             }
 
@@ -259,5 +283,33 @@ private fun Box(current: ProviderPreset?, expanded: Boolean, setExpanded: (Boole
                 DropdownMenuItem(text = { Text((if (p.local) "◉ " else "◌ ") + p.label) }, onClick = { onPick(p); setExpanded(false) })
             }
         }
+    }
+}
+
+/** Settings → Macros: named replies with {name} {app} {version} {changelog}, and the tone line for AI drafts. */
+@Composable
+private fun MacrosSection(vm: SettingsViewModel) {
+    val macros by vm.macros.collectAsState()
+    val tone by vm.tone.collectAsState()
+    var toneDraft by remember(tone) { mutableStateOf(tone) }
+    var name by remember { mutableStateOf("") }
+    var body by remember { mutableStateOf("") }
+    Section("Macros", "Named replies. Variables: {name} {app} {version} {changelog}. A macro only fills the composer; you still review and hold to send.") {
+        macros.forEach { m ->
+            HyleCard(onClick = { name = m.name; body = m.body }) {
+                Text(m.name, style = MaterialTheme.typography.titleMedium)
+                Text(m.body, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        HyleField(name, { name = it }, label = "Macro name", modifier = Modifier.fillMaxWidth())
+        HyleField(body, { body = it }, label = "Text", singleLine = false, modifier = Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HyleButton("Save macro", onClick = { vm.saveMacro(name, body); name = ""; body = "" }, enabled = name.isNotBlank() && body.isNotBlank())
+            if (macros.any { it.name == name.trim() }) HyleButton("Delete", onClick = { vm.deleteMacro(name); name = ""; body = "" }, secondary = true)
+        }
+        Text("Tone line", style = MaterialTheme.typography.titleMedium)
+        HyleField(toneDraft, { toneDraft = it }, label = "e.g. warm, brief, no exclamation marks", modifier = Modifier.fillMaxWidth())
+        HyleButton("Save tone", onClick = { vm.setTone(toneDraft) }, secondary = true, enabled = toneDraft != tone)
+        InfoText("AI reply drafts are asked to follow the tone line. They are still only suggestions.")
     }
 }

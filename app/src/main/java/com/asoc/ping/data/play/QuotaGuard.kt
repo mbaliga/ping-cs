@@ -20,6 +20,15 @@ class QuotaGuard(
     suspend fun acquireGet(packageName: String) = acquire("get:$packageName", getsPerHour, TimeUnit.HOURS.toMillis(1), "reviews.list")
     suspend fun acquirePost(packageName: String) = acquire("post:$packageName", postsPerDay, TimeUnit.DAYS.toMillis(1), "reviews.reply")
 
+    /** Read-only: Play replies left in the current day window for [packageName], and when it resets. */
+    suspend fun remainingPosts(packageName: String): Pair<Int, Long?> {
+        val q = dao.findQuota("post:$packageName")
+        val windowMs = TimeUnit.DAYS.toMillis(1)
+        val t = now()
+        if (q == null || t - q.windowStart >= windowMs) return postsPerDay to null
+        return (postsPerDay - q.count).coerceAtLeast(0) to (q.windowStart + windowMs)
+    }
+
     private suspend fun acquire(key: String, limit: Int, windowMs: Long, label: String) {
         val t = now()
         val q = dao.findQuota(key)

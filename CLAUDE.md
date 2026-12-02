@@ -15,5 +15,6 @@ Phone-first support console: ingests Play reviews, GitHub issues, support email 
 - JDK 17+ ; AGP 8.9.1, Gradle 8.14.3, Kotlin 2.1.20, KSP 2.1.20-2.0.1, Room 2.7.1, compile/target SDK 36, minSdk 31 (Hyle's floor).
 - Submodules (`git submodule update --init`): `shared-libraries` (crash-recovery) and `hyle-design-system` (Hyle: `com.asystemofcells:hyle`, composited via `includeBuild`).
 - UI is Hyle: colours from `LocalHyleColors` / `MaterialTheme` (mapped from Hyle in `CsAppTheme`), type is Hyle Grotesk; no colour literals outside `ui/theme/PingTokens.kt`. Ping's rules 9/10 still hold over Hyle's "no status words": every state is glyph + word.
+- UI is rooms (`ui/rooms/`, `docs/design/2026-11/04-ROOMS-UX.md`); every send confirms in `ReviewSheet` with `HoldToConfirm`. Screenshots: `./gradlew recordRoborazziDebug` to re-record, CI runs `verifyRoborazziDebug`.
 - All blocking I/O goes through `withContext(io)`; repos take an injectable `CoroutineDispatcher`.
 - Room schemas are exported to `app/schemas/` — commit them with every entity change.

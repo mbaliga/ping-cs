@@ -53,6 +53,10 @@ fun ProjectDetailScreen(vm: ProjectDetailViewModel, onBack: () -> Unit) {
     var value by remember { mutableStateOf("") }
     var month by remember { mutableStateOf(java.time.YearMonth.now().toString()) }
     var auto by remember { mutableStateOf(vm.autoTriage()) }
+    val releases by vm.releases.collectAsState()
+    val quota by vm.quota.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(sources) { vm.refreshQuota() }
+    var closing by remember { mutableStateOf<com.asoc.ping.data.macros.Release?>(null) }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(IssuesManifestExporter.MIME_TYPE)) { it?.let(vm::exportTo) }
     val backfillLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let { u -> vm.backfill(ctx, u, month) } }
@@ -109,6 +113,17 @@ fun ProjectDetailScreen(vm: ProjectDetailViewModel, onBack: () -> Unit) {
                     InfoText("Play only exposes about a week of reviews through its API. Download a monthly review report from Play Console and import it here.")
                 }
             }
+            if (quota.isNotEmpty()) item {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Play reply quota", style = MaterialTheme.typography.titleMedium)
+                    quota.forEach { (pkg, q) ->
+                        val reset = q.second?.let { " · resets ${java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(it))}" }.orEmpty()
+                        Text("★ $pkg · ${q.first} replies left today$reset", style = MaterialTheme.typography.bodyMedium)
+                    }
+                    InfoText("Ping stops before Google's daily limit and says so; nothing is dropped silently.")
+                }
+            }
+            item { ReleasesSection(releases, onAdd = vm::addRelease, onDelete = vm::deleteRelease, onClose = { closing = it }) }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Export", style = MaterialTheme.typography.titleMedium)
@@ -124,4 +139,65 @@ fun ProjectDetailScreen(vm: ProjectDetailViewModel, onBack: () -> Unit) {
             item { com.asystemofcells.hyle.cells.HyleButton("Archive project", onClick = { vm.archive(onBack) }, secondary = true) }
         }
     }
+    closing?.let { r -> CloseWithReleaseDialog(vm, r, onDismiss = { closing = null }) }
+}
+
+@Composable
+private fun ReleasesSection(
+    releases: List<com.asoc.ping.data.macros.Release>,
+    onAdd: (String, String) -> Unit,
+    onDelete: (String) -> Unit,
+    onClose: (com.asoc.ping.data.macros.Release) -> Unit,
+) {
+    var version by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Releases", style = MaterialTheme.typography.titleMedium)
+        releases.forEach { r ->
+            com.asystemofcells.hyle.cells.HyleCard {
+                Text(r.version, style = MaterialTheme.typography.titleMedium)
+                if (r.notes.isNotBlank()) Text(r.notes, style = MaterialTheme.typography.bodySmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+                    com.asystemofcells.hyle.cells.HyleButton("Close incidents…", onClick = { onClose(r) })
+                    com.asystemofcells.hyle.cells.HyleButton("Remove", onClick = { onDelete(r.version) }, secondary = true)
+                }
+            }
+        }
+        com.asystemofcells.hyle.cells.HyleField(version, { version = it }, label = "Version, e.g. 1.2.1", modifier = Modifier.fillMaxWidth())
+        com.asystemofcells.hyle.cells.HyleField(notes, { notes = it }, label = "What changed (fills {changelog})", singleLine = false, modifier = Modifier.fillMaxWidth())
+        com.asystemofcells.hyle.cells.HyleButton("Add release", onClick = { onAdd(version, notes); version = ""; notes = "" }, enabled = version.isNotBlank())
+        InfoText("A release fills {version} and {changelog} in macros, and can close the incidents it fixes.")
+    }
+}
+
+/** "Which incidents does this release close?" (J4): pick, preview, then resolve and draft. Nothing is sent. */
+@Composable
+private fun CloseWithReleaseDialog(vm: ProjectDetailViewModel, release: com.asoc.ping.data.macros.Release, onDismiss: () -> Unit) {
+    val open by vm.openIncidents.collectAsState()
+    val macros by vm.macros.collectAsState()
+    var chosen by remember { mutableStateOf(setOf<String>()) }
+    var template by remember { mutableStateOf(macros.firstOrNull { it.body.contains("{version}") }?.body ?: "Fixed in {app} {version}: {changelog}") }
+    var preview by remember { mutableStateOf<com.asoc.ping.data.macros.ClosePlan?>(null) }
+    androidx.compose.runtime.LaunchedEffect(chosen, template) { preview = vm.previewClose(release, chosen, template) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Close with ${release.version}") },
+        text = {
+            androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                item { Text("Which incidents does it fix?", style = MaterialTheme.typography.labelLarge) }
+                if (open.isEmpty()) item { Text("No open incidents in this project.") }
+                items(open.size) { i ->
+                    val inc = open[i]
+                    com.asystemofcells.hyle.cells.HyleChip(selected = inc.id in chosen, onClick = { chosen = if (inc.id in chosen) chosen - inc.id else chosen + inc.id }, label = (if (inc.id in chosen) "✓ " else "") + inc.title)
+                }
+                item { com.asystemofcells.hyle.cells.HyleField(template, { template = it }, label = "Reply drafted for each unanswered signal", singleLine = false, modifier = Modifier.fillMaxWidth()) }
+                preview?.let { p ->
+                    item { Text("Resolves ${p.resolve.size} incident(s); drafts ${p.drafts.count { it.second.unresolved.isEmpty() }} reply(ies). Drafts are not sent.", style = MaterialTheme.typography.bodySmall) }
+                    p.drafts.firstOrNull()?.let { (_, r) -> item { Text("Example: ${r.text}", style = MaterialTheme.typography.bodySmall) } }
+                }
+            }
+        },
+        confirmButton = { com.asystemofcells.hyle.cells.HyleButton("Resolve and draft", onClick = { vm.closeWithRelease(release, chosen, template); onDismiss() }, enabled = chosen.isNotEmpty()) },
+        dismissButton = { com.asystemofcells.hyle.cells.HyleButton("Cancel", onClick = onDismiss, secondary = true) },
+    )
 }

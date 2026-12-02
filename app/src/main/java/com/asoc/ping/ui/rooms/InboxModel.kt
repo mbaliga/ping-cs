@@ -29,7 +29,7 @@ data class InboxItem(
     val target: InboxTarget,
 )
 
-data class Inbox(val needsYou: List<InboxItem>, val open: List<InboxItem>, val quiet: List<InboxItem>) {
+data class Inbox(val needsYou: List<InboxItem>, val open: List<InboxItem>, val quiet: List<InboxItem>, val snoozed: Int = 0) {
     val isEmpty get() = needsYou.isEmpty() && open.isEmpty() && quiet.isEmpty()
 }
 
@@ -51,6 +51,8 @@ object InboxModel {
         pending: List<SuggestionEntity>,
         now: Long,
         windowMillis: Long = WINDOW_MILLIS,
+        /** incidentId -> until: snoozed incidents leave Open and Quiet until then (needs-you items stay). */
+        snoozedUntil: Map<String, Long> = emptyMap(),
     ): Inbox {
         val names = projects.associate { it.id to it.name } + (INBOX_PROJECT_ID to (projects.firstOrNull { it.id == INBOX_PROJECT_ID }?.name ?: "Inbox"))
         fun app(projectId: String) = names[projectId] ?: projectId
@@ -77,7 +79,8 @@ object InboxModel {
 
         val open = mutableListOf<InboxItem>()
         val quiet = mutableListOf<InboxItem>()
-        for (inc in incidents.filter { it.status in live }) {
+        val snoozedNow = snoozedUntil.filterValues { it > now }.keys
+        for (inc in incidents.filter { it.status in live && it.id !in snoozedNow }) {
             val members = byIncident[inc.id].orEmpty()
             val unanswered = members
                 .filter { ReplyChannels.of(it) != ReplyChannel.NONE && (it.replyState == ReplyState.NONE || it.replyState == ReplyState.DRAFTED) }
@@ -90,7 +93,7 @@ object InboxModel {
                 quiet += InboxItem("quiet:${inc.id}", m.glyph, m.label, app(inc.projectId), inc.title, inc.updatedAt, InboxTarget.Incident(inc.id))
             }
         }
-        return Inbox(needs, open.sortedByDescending { it.at }, quiet.sortedByDescending { it.at })
+        return Inbox(needs, open.sortedByDescending { it.at }, quiet.sortedByDescending { it.at }, incidents.count { it.status in live && it.id in snoozedNow })
     }
 
     /** "now", "5 min", "3 h", "2 d": compact age for a one-line row. */

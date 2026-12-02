@@ -28,7 +28,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     private suspend fun notifyNew(c: com.asoc.ping.di.AppContainer) {
         val since = c.settingsStore.notifiedUpTo
         val signals = c.signalRepository.observeAll().first()
-        val planned = com.asoc.ping.data.notify.NotificationPlanner.plan(c.projectRepository.projects(), signals, since)
+        val projects = c.projectRepository.projects()
+        val planned = com.asoc.ping.data.notify.NotificationPlanner.plan(projects, signals, since) +
+            com.asoc.ping.data.notify.SpikeDetector.plan(projects, signals, System.currentTimeMillis(), since, c.settingsStore.spikeThreshold, c.settingsStore.spikeWindowHours)
         com.asoc.ping.data.notify.Notifier(applicationContext).show(planned)
         c.settingsStore.notifiedUpTo = com.asoc.ping.data.notify.NotificationPlanner.nextWatermark(signals, since)
     }

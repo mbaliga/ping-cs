@@ -36,6 +36,9 @@ class PlayReviewRepository(
     /** Polls the recent-reviews API (last ~1 week) for [packageName]. */
     private val quota = QuotaGuard(governance, now)
 
+    /** Play replies left today for [packageName] and the reset time (null when the window has not started). */
+    suspend fun remainingReplies(packageName: String): Pair<Int, Long?> = quota.remainingPosts(packageName)
+
     suspend fun pollRecentReviews(packageName: String, projectId: String = DEFAULT_PROJECT_ID) {
         val keyJson = credentialStore.getPlayServiceAccountKeyJson()
             ?: throw IllegalStateException("No Play service-account key configured")
@@ -151,7 +154,8 @@ class PlayReviewRepository(
             sourceKey = "play:$packageName:$reviewId",
             type = SignalType.PLAY_REVIEW,
             title = "${userComment.starRating ?: "?"}★ review",
-            body = userComment.text,
+            // The original is always the body; Google's translation (when asked for and different) sits beside it.
+            body = userComment.originalText?.takeIf { it.isNotBlank() } ?: userComment.text,
             authorName = authorName,
             rating = userComment.starRating,
             createdAt = submitMillis,
@@ -161,6 +165,8 @@ class PlayReviewRepository(
                 put("device", userComment.device.orEmpty())
                 put("appVersionName", userComment.appVersionName.orEmpty())
                 put("lang", userComment.reviewerLanguage.orEmpty())
+                val original = userComment.originalText?.takeIf { it.isNotBlank() }
+                if (original != null && original != userComment.text && userComment.text.isNotBlank()) put("translation", userComment.text)
             }.toString(),
             projectId = projectId,
         )

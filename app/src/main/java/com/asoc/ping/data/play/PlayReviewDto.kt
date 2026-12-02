@@ -30,7 +30,9 @@ data class PlayCommentDto(
 
 @Serializable
 data class PlayUserCommentDto(
+    /** With `translationLanguage`, Google puts the translation here and the original in [originalText]. */
     val text: String = "",
+    val originalText: String? = null,
     val lastModified: PlayTimestampDto? = null,
     val starRating: Int? = null,
     val reviewerLanguage: String? = null,
