@@ -9,7 +9,7 @@
 | | |
 |---|---|
 | applicationId | `com.asoc.ping` (permanent once published) |
-| Version | `1.1.0` (versionCode `3`) |
+| Version | `1.2.0` (versionCode `4`) |
 | minSdk / targetSdk / compileSdk | `26` / `36` / `36` |
 | Category | **Business** |
 | Contact email | `ping@asystemofcells.com` |

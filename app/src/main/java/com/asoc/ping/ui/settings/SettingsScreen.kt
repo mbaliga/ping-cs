@@ -168,6 +168,17 @@ fun SettingsRoom(vm: SettingsViewModel, headerDrag: Modifier, onOpenModels: () -
             item { MacrosSection(vm) }
 
             item {
+                Section("Feel", null) {
+                    val hapticsOn by vm.haptics.collectAsState()
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        com.asystemofcells.hyle.cells.HyleSwitch(checked = hapticsOn, onCheckedChange = vm::setHaptics)
+                        Text(if (hapticsOn) "✓ Haptics" else "○ Haptics", style = MaterialTheme.typography.bodyLarge)
+                    }
+                    InfoText("A tick on taps and a confirm pulse when a held Send completes. Ping has no sounds.")
+                }
+            }
+
+            item {
                 Section("Guidance", "How much Ping explains as you work.") {
                     val current = com.asoc.ping.ui.guidance.LocalGuidance.current
                     com.asoc.ping.ui.guidance.Guidance.entries.forEach { g ->

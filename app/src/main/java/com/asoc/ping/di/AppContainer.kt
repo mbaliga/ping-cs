@@ -50,6 +50,10 @@ class AppContainer(context: Context) {
 
     fun setGuidance(g: com.asoc.ping.ui.guidance.Guidance) { settingsStore.guidance = g.name; guidance.value = g }
 
+    /** Haptics on/off, observable; applied to the Compose root view, which Hyle's haptics respect. */
+    val haptics: kotlinx.coroutines.flow.MutableStateFlow<Boolean> by lazy { kotlinx.coroutines.flow.MutableStateFlow(settingsStore.haptics) }
+    fun setHaptics(on: Boolean) { settingsStore.haptics = on; haptics.value = on }
+
     val database: AppDatabase by lazy {
         Room.databaseBuilder(appContext, AppDatabase::class.java, AppDatabase.DATABASE_NAME)
             .addMigrations(com.asoc.ping.data.db.Migrations.MIGRATION_1_2, com.asoc.ping.data.db.Migrations.MIGRATION_2_3, com.asoc.ping.data.db.Migrations.MIGRATION_3_4)

@@ -77,6 +77,9 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
 
     fun setGuidance(g: com.asoc.ping.ui.guidance.Guidance) = c.setGuidance(g)
 
+    val haptics = c.haptics
+    fun setHaptics(on: Boolean) = c.setHaptics(on)
+
     val macros = c.macroStore.macros
     val tone = c.macroStore.tone
     fun saveMacro(name: String, body: String) { c.macroStore.saveMacro(com.asoc.ping.data.macros.Macro(name.trim(), body.trim())); say("Macro saved") }

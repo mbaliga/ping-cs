@@ -75,6 +75,11 @@ class AppSettingsStore(context: Context) {
         get() = prefs.getInt("spike_window_hours", 24)
         set(value) = prefs.edit().putInt("spike_window_hours", value).apply()
 
+    /** Touch feedback from Hyle cells (tap, hold-to-send confirm). On by default; off silences all of it. */
+    var haptics: Boolean
+        get() = prefs.getBoolean("haptics", true)
+        set(value) = prefs.edit().putBoolean("haptics", value).apply()
+
     /** Guidance dial: GUIDE / WORK / EXPERT (see ui.guidance.Guidance). */
     var guidance: String?
         get() = prefs.getString("guidance", null)

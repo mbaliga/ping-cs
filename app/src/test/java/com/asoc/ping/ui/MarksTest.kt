@@ -35,4 +35,33 @@ class MarksTest {
             .filter { Regex("""Severity\.\w+\s*->\s*Color\(""").containsMatchIn(it.readText()) || Regex("""IncidentStatus\.\w+\s*->\s*Color\(""").containsMatchIn(it.readText()) }.toList()
         assertTrue(bad.toString(), bad.isEmpty())
     }
+
+    /** C5: every mark family added since (rooms, connection, reply state, fit, reply channel, guidance) carries glyph + word too. */
+    @Test fun `every newer mark family has a distinct glyph and a word`() {
+        val families: Map<String, List<Pair<String, String>>> = mapOf(
+            "room" to com.asoc.ping.ui.rooms.Room.entries.map { it.glyph to it.label },
+            "source" to com.asoc.ping.ui.rooms.SourceMark.entries.map { it.glyph to it.label },
+            "reply" to com.asoc.ping.ui.rooms.ReplyMark.entries.map { it.glyph to it.label },
+            "fit" to com.asoc.ping.data.ai.FitMark.entries.map { it.glyph to it.label },
+            "channel" to com.asoc.ping.domain.model.ReplyChannel.entries.map { it.glyph to it.label },
+            "guidance" to com.asoc.ping.ui.guidance.Guidance.entries.map { it.glyph to it.label },
+        )
+        for ((name, marks) in families) {
+            assertTrue(name, marks.all { (g, l) -> g.isNotBlank() && l.isNotBlank() })
+            assertEquals("$name glyphs must differ", marks.size, marks.map { it.first }.toSet().size)
+            assertEquals("$name words must differ", marks.size, marks.map { it.second }.toSet().size)
+        }
+    }
+
+    /** C5: hold-to-send names its effect for TalkBack, and every review sheet confirms through it. */
+    @Test fun `every confirm sheet uses hold-to-confirm with a spoken effect`() {
+        val ui = File("src/main/java/com/asoc/ping/ui").walkTopDown().filter { it.extension == "kt" }.toList()
+        val sheets = ui.filter { it.readText().contains("ReviewSheet(") && it.name != "ReviewSheet.kt" }
+        assertEquals(setOf("ReplyScreen.kt", "CreateIssueScreen.kt"), sheets.map { it.name }.toSet())
+        sheets.forEach { assertTrue(it.name, Regex("""effect = """).containsMatchIn(it.readText())) }
+        assertTrue(ui.first { it.name == "HoldToConfirm.kt" }.readText().contains("hold to confirm"))
+        // No send button outside the sheet: the old AlertDialog confirm is gone.
+        assertTrue(ui.filter { it.readText().contains("confirmAndSend") || it.readText().contains("confirmAndCreate") }
+            .filter { it.name.endsWith("Screen.kt") }.all { f -> !Regex("""AlertDialog\(""").containsMatchIn(f.readText()) || f.name == "ProjectsScreens.kt" })
+    }
 }

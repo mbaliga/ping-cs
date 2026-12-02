@@ -48,6 +48,10 @@ class MainActivity : ComponentActivity() {
             val rooms = com.asoc.ping.ui.rooms.rememberRoomState()
             val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
             val guidance = container.guidance.collectAsState().value
+            val haptics = container.haptics.collectAsState().value
+            // Hyle's haptics call View.performHapticFeedback, which honours the view's own setting.
+            val view = androidx.compose.ui.platform.LocalView.current
+            androidx.compose.runtime.SideEffect { view.isHapticFeedbackEnabled = haptics }
             CsAppTheme {
                 androidx.compose.runtime.CompositionLocalProvider(com.asoc.ping.ui.guidance.LocalGuidance provides guidance) {
                 Surface(modifier = Modifier.fillMaxSize()) {
