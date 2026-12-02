@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,7 +47,9 @@ class MainActivity : ComponentActivity() {
             val nav = rememberNavController()
             val rooms = com.asoc.ping.ui.rooms.rememberRoomState()
             val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+            val guidance = container.guidance.collectAsState().value
             CsAppTheme {
+                androidx.compose.runtime.CompositionLocalProvider(com.asoc.ping.ui.guidance.LocalGuidance provides guidance) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     // Cap content width so wide freeform/desktop windows do not stretch one column;
                     // a no-op at phone widths.
@@ -58,6 +61,7 @@ class MainActivity : ComponentActivity() {
                             CsAppNavHost(container, nav, widgetTap = widgetTap.value, onWidgetTapHandled = { widgetTap.value = null }, rooms = rooms)
                         }
                     }
+                }
                 }
             }
             // Reached only if the nav host composed without throwing → clear the crash flag so
@@ -76,5 +80,5 @@ class MainActivity : ComponentActivity() {
     /** Reopening from Recents replays the original intent; that is not a new widget tap. */
     private fun tapOf(intent: Intent?): WidgetTap? =
         intent?.takeIf { it.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 }
-            ?.let { WidgetTap.parse(it.getStringExtra(WidgetTap.EXTRA_DEST), it.getStringExtra(WidgetTap.EXTRA_ARG)) }
+            ?.let { WidgetTap.parse(it.getStringExtra(WidgetTap.EXTRA_DEST), it.getStringExtra(WidgetTap.EXTRA_ARG)) ?: com.asoc.ping.ui.nav.DeepLinks.parse(it.dataString) }
 }

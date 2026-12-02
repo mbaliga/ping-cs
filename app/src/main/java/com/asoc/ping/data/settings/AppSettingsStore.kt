@@ -47,6 +47,21 @@ class AppSettingsStore(context: Context) {
         get() = prefs.getString("ai_model", null)
         set(value) = prefs.edit().putString("ai_model", value).apply()
 
+    /** Guidance dial: GUIDE / WORK / EXPERT (see ui.guidance.Guidance). */
+    var guidance: String?
+        get() = prefs.getString("guidance", null)
+        set(value) = prefs.edit().putString("guidance", value).apply()
+
+    /** Opt-in: post a notification for new unanswered signals after a background sync. Off by default. */
+    var notifyNewSignals: Boolean
+        get() = prefs.getBoolean("notify_new_signals", false)
+        set(value) = prefs.edit().putBoolean("notify_new_signals", value).apply()
+
+    /** Newest ingestion already notified (so nothing is announced twice). */
+    var notifiedUpTo: Long
+        get() = prefs.getLong("notified_up_to", 0L)
+        set(value) = prefs.edit().putLong("notified_up_to", value).apply()
+
     /** True once the first public send was confirmed; the "public and permanent" note then sits behind ⓘ. */
     var seenPublicNote: Boolean
         get() = prefs.getBoolean("seen_public_note", false)

@@ -7,6 +7,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -58,7 +62,20 @@ fun ProvenanceBadge(p: Provenance, model: String, modifier: Modifier = Modifier)
     }
 }
 
+/**
+ * Explanatory copy. Inline at Guide and Work; at Expert it collapses behind an ⓘ chip that expands
+ * on tap (04-ROOMS-UX: explanations behind info icons), so nothing is ever hidden for good.
+ */
 @Composable
 fun InfoText(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier.padding(top = 4.dp))
+    val guidance = com.asoc.ping.ui.guidance.LocalGuidance.current
+    var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    if (guidance.explanationsInline || open) {
+        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier.padding(top = 4.dp))
+    } else {
+        com.asystemofcells.hyle.cells.HyleChip(selected = false, onClick = { open = true }, label = "ⓘ", modifier = modifier.padding(top = 4.dp)
+            .androidxSemanticsDescription("Show explanation"))
+    }
 }
+
+private fun Modifier.androidxSemanticsDescription(d: String) = this.then(Modifier.semantics { contentDescription = d })

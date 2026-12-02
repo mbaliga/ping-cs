@@ -131,6 +131,28 @@ fun SettingsRoom(vm: SettingsViewModel, headerDrag: Modifier) {
                             HyleChip(selected = s.intervalMinutes == m, onClick = { vm.setInterval(m) }, label = "$m min")
                         }
                     }
+                    val permission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
+                        vm.setNotifyNew(granted)
+                    }
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        com.asystemofcells.hyle.cells.HyleSwitch(checked = s.notifyNew, onCheckedChange = { on ->
+                            if (on) permission.launch(android.Manifest.permission.POST_NOTIFICATIONS) else vm.setNotifyNew(false)
+                        })
+                        Text(if (s.notifyNew) "✓ Notify me of new signals" else "○ Notify me of new signals", style = MaterialTheme.typography.bodyLarge)
+                    }
+                    InfoText("After a background sync, one notification per app with new unanswered reviews, issues or mail. The lock screen shows counts only. Off by default.")
+                }
+            }
+
+            item {
+                Section("Guidance", "How much Ping explains as you work.") {
+                    val current = com.asoc.ping.ui.guidance.LocalGuidance.current
+                    com.asoc.ping.ui.guidance.Guidance.entries.forEach { g ->
+                        com.asystemofcells.hyle.cells.HyleCard(onClick = { vm.setGuidance(g) }, selected = g == current) {
+                            Text("${g.glyph} ${g.label}", style = MaterialTheme.typography.titleMedium)
+                            Text(g.description, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                 }
             }
 

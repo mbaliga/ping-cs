@@ -73,3 +73,14 @@ desktop-mode display with a hardware keyboard (for example the RedMagic with an 
 | R8 | Hold to send | Reply to a test review/issue → Review & send → tap Send briefly, then hold it | A tap or short press sends nothing; holding ~0.6 s closes the ring, the phone confirms with a haptic, and it is sent once | ☐ |
 | R9 | First public send | First ever send | The sheet shows the full "who can see this" note; later sends show it behind ⓘ | ☐ |
 | R7 | 200 % font | Display size and font to max | Every room readable; compass words fit or truncate cleanly | ☐ |
+
+## Guidance, links, notifications (C2, owner-run)
+
+**NEEDS-DEVICE-VALIDATION.**
+
+| # | Check | How | Expected | Result |
+|---|---|---|---|---|
+| N-1 | Guidance | Settings → Guidance → Expert; open a reply with an AI draft; then switch to Guide | Expert: explanations are ⓘ chips that open on tap, the draft sits behind "Show suggested draft"; Guide: all inline | ☐ |
+| N-2 | Deep link | `adb shell am start -a android.intent.action.VIEW -d "ping://incident/<an incident id>"` | The incident opens; Back returns to the Inbox | ☐ |
+| N-3 | Notifications | Settings → Sync → Notify me (allow the permission); sync every 15 min; send yourself a test mail and open a test issue | One notification per app; the lock screen shows only "N new signals"; tapping opens the incident or the Inbox; nothing is announced twice | ☐ |
+| N-4 | Notifications off | Turn it off | No further notifications | ☐ |
