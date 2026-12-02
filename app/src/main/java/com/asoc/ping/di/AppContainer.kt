@@ -102,7 +102,29 @@ class AppContainer(context: Context) {
 
     val pollCoordinator: com.asoc.ping.data.sync.PollCoordinator by lazy {
         com.asoc.ping.data.sync.PollCoordinator(
-            projectRepository, gitHubIssuePollRepository, playReviewRepository, mailPollRepository, incidentRepository, credentialStore, sourceHealthRecorder,
+            projectRepository, gitHubIssuePollRepository, playReviewRepository, mailPollRepository, incidentRepository, credentialStore,
+            health = sourceHealthRecorder, pollHealth = pollHealthStore,
+        )
+    }
+
+    /**
+     * Per-channel sync outcomes for the "Sync status" widget. Lives in noBackupFilesDir (never in a
+     * cloud backup); holds times and counts only. (Per-source plain-words health for Settings is
+     * [sourceHealthRecorder]; the widget deliberately never sees source names.)
+     */
+    val pollHealthStore: com.asoc.ping.data.sync.PollHealthStore by lazy {
+        com.asoc.ping.data.sync.PollHealthStore(
+            java.io.File(appContext.noBackupFilesDir, "poll_health.json"),
+            onChanged = { com.asoc.ping.widget.CsWidgets.requestRefresh() },
+        )
+    }
+
+    /** Read-only source of everything the home-screen widgets show. */
+    val widgetSnapshotLoader: com.asoc.ping.widget.WidgetSnapshotLoader by lazy {
+        com.asoc.ping.widget.WidgetSnapshotLoader(
+            database.widgetDao(),
+            pollHealth = { pollHealthStore.read() },
+            pollIntervalMinutes = { settingsStore.pollIntervalMinutes },
         )
     }
 
