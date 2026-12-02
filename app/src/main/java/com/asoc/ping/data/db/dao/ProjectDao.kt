@@ -24,6 +24,7 @@ interface ProjectDao {
     @Query("SELECT * FROM project_sources WHERE projectId = :projectId ORDER BY id") suspend fun sourcesFor(projectId: String): List<ProjectSourceEntity>
     @Query("SELECT * FROM project_sources WHERE projectId = :projectId ORDER BY id") fun observeSourcesFor(projectId: String): Flow<List<ProjectSourceEntity>>
     @Query("SELECT * FROM project_sources WHERE enabled = 1 ORDER BY id") suspend fun allEnabledSources(): List<ProjectSourceEntity>
+    @Query("SELECT * FROM project_sources ORDER BY id") fun observeAllSources(): Flow<List<ProjectSourceEntity>>
 
     @Query("SELECT COUNT(*) FROM signals WHERE projectId = :projectId") suspend fun signalCount(projectId: String): Int
 

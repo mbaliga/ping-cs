@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,7 +13,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
+import com.asystemofcells.hyle.cells.HyleButton
+import com.asystemofcells.hyle.cells.HyleCard
+import com.asystemofcells.hyle.cells.HyleChip
+import com.asystemofcells.hyle.cells.HyleField
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,7 +53,7 @@ import com.asoc.ping.work.PollScheduler
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
+fun SettingsRoom(vm: SettingsViewModel, headerDrag: Modifier) {
     val s by vm.uiState.collectAsState()
     val boxes by vm.mailboxes.collectAsState()
     val health by vm.sourceHealth.collectAsState()
@@ -57,8 +61,9 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
     var token by remember { mutableStateOf("") }
     var playKey by remember { mutableStateOf("") }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Settings") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) }) { padding ->
-        LazyColumn(Modifier.padding(padding), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(Modifier.fillMaxSize()) {
+        com.asoc.ping.ui.rooms.RoomHeader("Settings", com.asoc.ping.ui.rooms.Room.SETTINGS.glyph, headerDrag)
+        LazyColumn(Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             s.status?.let { item { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) } }
 
             item {
@@ -66,7 +71,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                     if (health.isEmpty()) InfoText("No sync has run yet. Add a source, then pull down on Home to sync.")
                     val now = System.currentTimeMillis()
                     health.map { com.asoc.ping.data.sync.HealthFormat.row(it, now) }.forEach { r ->
-                        androidx.compose.material3.OutlinedCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(r.sourceKey, style = MaterialTheme.typography.titleSmall)
                                 Text("${r.glyph} ${r.state}", style = MaterialTheme.typography.bodyMedium)
@@ -80,35 +85,35 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
 
             item {
                 Section("Accounts", "One GitHub token and one Play service account serve every project. Secrets are encrypted with the Android Keystore and sent only to their own service.") {
-                    OutlinedTextField(token, { token = it }, label = { Text(if (s.hasGithubToken) "GitHub token (saved — enter to replace)" else "GitHub personal access token") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-                    Button(onClick = { vm.saveGithubToken(token); token = "" }, enabled = token.isNotBlank()) { Text("Save token") }
-                    OutlinedTextField(playKey, { playKey = it }, label = { Text(if (s.hasPlayKey) "Play service-account JSON (saved — paste to replace)" else "Play service-account JSON") }, minLines = 3, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-                    Button(onClick = { vm.savePlayKey(playKey); playKey = "" }, enabled = playKey.isNotBlank()) { Text("Save key") }
-                    OutlinedButton(onClick = vm::clearCredentials) { Text("Clear all credentials") }
+                    HyleField(token, { token = it }, label = if (s.hasGithubToken) "GitHub token (saved — enter to replace)" else "GitHub personal access token", singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+                    HyleButton("Save token", onClick = { vm.saveGithubToken(token); token = "" }, enabled = token.isNotBlank())
+                    HyleField(playKey, { playKey = it }, label = if (s.hasPlayKey) "Play service-account JSON (saved — paste to replace)" else "Play service-account JSON", singleLine = false, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+                    HyleButton("Save key", onClick = { vm.savePlayKey(playKey); playKey = "" }, enabled = playKey.isNotBlank())
+                    HyleButton("Clear all credentials", onClick = vm::clearCredentials, secondary = true)
                 }
             }
 
             item {
                 Section("Support mailboxes", "Mail is read-only. Use an IMAP app-password, or Gmail sign-in (read-only scope). Route mail to projects with a mail filter on each project.") {
                     boxes.forEach { m ->
-                        OutlinedCard(Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        HyleCard {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Column(Modifier.weight(1f)) {
                                         Text("✉ ${m.label}", style = MaterialTheme.typography.titleMedium)
                                         Text("${m.kind} · ${m.username} · ${m.folder}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         Text(if (vm.hasMailSecret(m)) "Credential saved" else "No credential yet", style = MaterialTheme.typography.bodySmall)
                                     }
-                                    Switch(checked = m.enabled, onCheckedChange = { vm.setMailboxEnabled(m, it) })
+                                    HyleChip(selected = m.enabled, onClick = { vm.setMailboxEnabled(m, !m.enabled) }, label = if (m.enabled) "✓ On" else "○ Off")
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     if (m.kind == MailboxKind.GMAIL.name) {
-                                        OutlinedButton(onClick = {
+                                        HyleButton("Sign in with Google", onClick = {
                                             val url = vm.beginGmailAuth(m)
                                             runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-                                        }) { Text("Sign in with Google") }
+                                        }, secondary = true)
                                     }
-                                    TextButton(onClick = { vm.deleteMailbox(m) }) { Text("Remove") }
+                                    HyleButton("Remove", onClick = { vm.deleteMailbox(m) }, secondary = true)
                                 }
                             }
                         }
@@ -123,7 +128,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                 Section("Sync", "How often Ping checks for new reviews, issues and mail while you're online. You can always pull down on Home to sync now.") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PollScheduler.INTERVAL_CHOICES_MINUTES.forEach { m ->
-                            FilterChip(selected = s.intervalMinutes == m, onClick = { vm.setInterval(m) }, label = { Text("$m min") })
+                            HyleChip(selected = s.intervalMinutes == m, onClick = { vm.setInterval(m) }, label = "$m min")
                         }
                     }
                 }
@@ -137,7 +142,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (BuildConfig.DEBUG) {
-                        OutlinedButton(onClick = { vm.shareDiagnostics(ctx) }) { Text("Export diagnostics (debug)") }
+                        HyleButton("Export diagnostics (debug)", onClick = { vm.shareDiagnostics(ctx) }, secondary = true)
                         InfoText("Versions, device and row counts only — no message text, no credentials.")
                     }
                 }
@@ -148,17 +153,19 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
 
 @Composable
 private fun Section(title: String, info: String?, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.titleLarge)
-        info?.let { InfoText(it) }
-        content()
+    HyleCard {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            info?.let { InfoText(it) }
+            content()
+        }
     }
 }
 
 @Composable
 private fun AddMailbox(vm: SettingsViewModel) {
     var open by remember { mutableStateOf(false) }
-    if (!open) { OutlinedButton(onClick = { open = true }) { Text("Add mailbox") }; return }
+    if (!open) { HyleButton("Add mailbox", onClick = { open = true }, secondary = true); return }
     var kind by remember { mutableStateOf(MailboxKind.IMAP) }
     var label by remember { mutableStateOf("Support") }
     var host by remember { mutableStateOf("") }
@@ -168,18 +175,18 @@ private fun AddMailbox(vm: SettingsViewModel) {
     var secret by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(kind == MailboxKind.IMAP, { kind = MailboxKind.IMAP }, { Text("IMAP") })
-            FilterChip(kind == MailboxKind.GMAIL, { kind = MailboxKind.GMAIL }, { Text("Gmail") })
+            HyleChip(selected = kind == MailboxKind.IMAP, onClick = { kind = MailboxKind.IMAP }, label = "IMAP")
+            HyleChip(selected = kind == MailboxKind.GMAIL, onClick = { kind = MailboxKind.GMAIL }, label = "Gmail")
         }
-        OutlinedTextField(label, { label = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(host, { host = it }, label = { Text(if (kind == MailboxKind.IMAP) "IMAP server, e.g. imap.example.com" else "Google OAuth client ID") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        if (kind == MailboxKind.IMAP) OutlinedTextField(port, { port = it }, label = { Text("Port") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(user, { user = it }, label = { Text(if (kind == MailboxKind.IMAP) "Username" else "Gmail address") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(folder, { folder = it }, label = { Text(if (kind == MailboxKind.IMAP) "Folder" else "Gmail label (inbox, …)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        if (kind == MailboxKind.IMAP) OutlinedTextField(secret, { secret = it }, label = { Text("App password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+        HyleField(label, { label = it }, label = "Name", singleLine = true, modifier = Modifier.fillMaxWidth())
+        HyleField(host, { host = it }, label = if (kind == MailboxKind.IMAP) "IMAP server, e.g. imap.example.com" else "Google OAuth client ID", singleLine = true, modifier = Modifier.fillMaxWidth())
+        if (kind == MailboxKind.IMAP) HyleField(port, { port = it }, label = "Port", singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+        HyleField(user, { user = it }, label = if (kind == MailboxKind.IMAP) "Username" else "Gmail address", singleLine = true, modifier = Modifier.fillMaxWidth())
+        HyleField(folder, { folder = it }, label = if (kind == MailboxKind.IMAP) "Folder" else "Gmail label (inbox, …)", singleLine = true, modifier = Modifier.fillMaxWidth())
+        if (kind == MailboxKind.IMAP) HyleField(secret, { secret = it }, label = "App password", singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { vm.addMailbox(label, kind, host, port.toIntOrNull() ?: 993, user, folder, secret); open = false }) { Text("Add") }
-            TextButton(onClick = { open = false }) { Text("Cancel") }
+            HyleButton("Add", onClick = { vm.addMailbox(label, kind, host, port.toIntOrNull() ?: 993, user, folder, secret); open = false })
+            HyleButton("Cancel", onClick = { open = false }, secondary = true)
         }
     }
 }
@@ -197,15 +204,15 @@ private fun AiSection(s: SettingsUiState, vm: SettingsViewModel) {
         }
         preset?.let { p ->
             ProvenanceBadge(if (p.local) Provenance.Local else Provenance.Cloud(p.name.lowercase()), model.ifBlank { p.defaultModel })
-            OutlinedTextField(url, { url = it }, label = { Text("Base URL") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(model, { model = it }, label = { Text("Model") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            if (!p.local) OutlinedTextField(key, { key = it }, label = { Text(if (s.hasAiKey) "API key (saved — enter to replace)" else "API key") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+            HyleField(url, { url = it }, label = "Base URL", singleLine = true, modifier = Modifier.fillMaxWidth())
+            HyleField(model, { model = it }, label = "Model", singleLine = true, modifier = Modifier.fillMaxWidth())
+            if (!p.local) HyleField(key, { key = it }, label = if (s.hasAiKey) "API key (saved — enter to replace)" else "API key", singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
             InfoText(if (p.local) "Runs on your device / local network. Nothing leaves it." else "Review text is sent to ${java.net.URI(url).host ?: url} when you run an AI action. The key is sent only there.")
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { vm.saveAi(preset, url, model, key); key = "" }) { Text(if (preset == null) "Turn AI off" else "Save") }
-            if (preset != null) OutlinedButton(onClick = vm::testAi, enabled = !s.busy) { Text("Test") }
-            if (s.hasAiKey) TextButton(onClick = vm::clearAiKey) { Text("Clear key") }
+            HyleButton(if (preset == null) "Turn AI off" else "Save", onClick = { vm.saveAi(preset, url, model, key); key = "" })
+            if (preset != null) HyleButton("Test", onClick = vm::testAi, enabled = !s.busy, secondary = true)
+            if (s.hasAiKey) HyleButton("Clear key", onClick = vm::clearAiKey, secondary = true)
         }
     }
 }
@@ -213,7 +220,7 @@ private fun AiSection(s: SettingsUiState, vm: SettingsViewModel) {
 @Composable
 private fun Box(current: ProviderPreset?, expanded: Boolean, setExpanded: (Boolean) -> Unit, onPick: (ProviderPreset?) -> Unit) {
     Column {
-        OutlinedButton(onClick = { setExpanded(true) }) { Text(current?.label ?: "Off — choose a provider") }
+        HyleButton(current?.label ?: "Off — choose a provider", onClick = { setExpanded(true) }, secondary = true)
         DropdownMenu(expanded = expanded, onDismissRequest = { setExpanded(false) }) {
             DropdownMenuItem(text = { Text("Off") }, onClick = { onPick(null); setExpanded(false) })
             ProviderPreset.entries.forEach { p ->

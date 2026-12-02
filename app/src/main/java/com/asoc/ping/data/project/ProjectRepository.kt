@@ -24,6 +24,7 @@ class ProjectRepository(
         dao.observeSourcesFor(projectId).map { l -> l.map(::toDomain) }
     suspend fun sources(projectId: String): List<ProjectSource> = dao.sourcesFor(projectId).map(::toDomain)
     suspend fun allEnabledSources(): List<ProjectSource> = dao.allEnabledSources().map(::toDomain)
+    fun observeAllSources(): Flow<List<ProjectSource>> = dao.observeAllSources().map { l -> l.map(::toDomain) }
 
     /** Creates a project; the slug is derived from [name] and made unique. */
     suspend fun create(name: String): Project {

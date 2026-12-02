@@ -44,16 +44,18 @@ class MainActivity : ComponentActivity() {
         val container = (application as CsAppApplication).container
         setContent {
             val nav = rememberNavController()
+            val rooms = com.asoc.ping.ui.rooms.rememberRoomState()
+            val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
             CsAppTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     // Cap content width so wide freeform/desktop windows do not stretch one column;
                     // a no-op at phone widths.
                     Box(
-                        modifier = Modifier.fillMaxSize().onPreviewKeyEvent { nav.handleShortcut(it) },
+                        modifier = Modifier.fillMaxSize().onPreviewKeyEvent { nav.handleShortcut(it, rooms, rtl) },
                         contentAlignment = Alignment.TopCenter,
                     ) {
                         Box(modifier = Modifier.fillMaxHeight().widthIn(max = 840.dp).fillMaxWidth()) {
-                            CsAppNavHost(container, nav, widgetTap = widgetTap.value, onWidgetTapHandled = { widgetTap.value = null })
+                            CsAppNavHost(container, nav, widgetTap = widgetTap.value, onWidgetTapHandled = { widgetTap.value = null }, rooms = rooms)
                         }
                     }
                 }

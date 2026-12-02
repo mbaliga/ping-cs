@@ -7,8 +7,8 @@ object Destinations {
     const val CREATE_ISSUE = "incident/{incidentId}/create-issue"
     const val NEW_SIGNAL = "signal/new"
     const val REPLY = "reply/{sourceKey}"
-    const val SETTINGS = "settings"
-    const val PROJECTS = "projects"
+    /** Z-out from the Inbox. Settings and Projects are rooms inside HOME, not routes. */
+    const val PULSE = "pulse"
     const val PROJECT_DETAIL = "project/{projectId}"
 
     fun incidentDetail(id: String) = "incident/${android.net.Uri.encode(id)}"

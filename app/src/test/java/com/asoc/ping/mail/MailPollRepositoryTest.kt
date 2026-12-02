@@ -34,6 +34,7 @@ class FakeProjectDao : ProjectDao {
     override suspend fun sourcesFor(projectId: String) = sources.filter { it.projectId == projectId }
     override fun observeSourcesFor(projectId: String) = flowOf(sources.filter { it.projectId == projectId })
     override suspend fun allEnabledSources() = sources.filter { it.enabled }
+    override fun observeAllSources() = flowOf(sources.toList())
     override suspend fun signalCount(projectId: String) = 0
     override suspend fun upsertMailbox(mailbox: MailboxEntity) { boxes.removeAll { it.id == mailbox.id }; boxes += mailbox }
     override suspend fun deleteMailbox(id: String) { boxes.removeAll { it.id == id } }
