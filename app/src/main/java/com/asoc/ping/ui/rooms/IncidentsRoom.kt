@@ -51,10 +51,42 @@ import com.asystemofcells.hyle.theme.LocalHyleColors
 /** North room: incidents per project, filters as a disclosure, swipe to acknowledge or dismiss (with undo). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun IncidentsRoom(viewModel: HomeViewModel, headerDrag: Modifier, onOpenIncident: (String) -> Unit, onNewSignal: () -> Unit) {
-    val s by viewModel.state.collectAsState()
+fun IncidentsRoom(vm: HomeViewModel, headerDrag: Modifier, onOpenIncident: (String) -> Unit, onNewSignal: () -> Unit) {
+    val s by vm.state.collectAsState()
+    val actions = remember(vm) {
+        IncidentsActions(
+            select = vm::select, toggleStatus = vm::toggleStatus, toggleSeverity = vm::toggleSeverity, toggleChannel = vm::toggleChannel,
+            setSort = vm::setSort, sync = vm::syncNow, refreshDigest = vm::refreshDigest, setStatus = vm::setStatus,
+            undo = vm::undo, clearUndo = vm::clearUndo, consumeMessage = vm::consumeMessage,
+        )
+    }
+    IncidentsContent(s, actions, headerDrag, onOpenIncident, onNewSignal)
+}
+
+/** What the Incidents room can ask of its view model (lets screenshots render it with fixed data). */
+class IncidentsActions(
+    val select: (String) -> Unit,
+    val toggleStatus: (IncidentStatus) -> Unit,
+    val toggleSeverity: (Severity) -> Unit,
+    val toggleChannel: (SignalType) -> Unit,
+    val setSort: (SortOrder) -> Unit,
+    val sync: () -> Unit,
+    val refreshDigest: () -> Unit,
+    val setStatus: (Incident, IncidentStatus, String) -> Unit,
+    val undo: () -> Unit,
+    val clearUndo: () -> Unit,
+    val consumeMessage: () -> Unit,
+) {
+    companion object {
+        val None = IncidentsActions({}, {}, {}, {}, {}, {}, {}, { _, _, _ -> }, {}, {}, {})
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun IncidentsContent(s: HomeState, viewModel: IncidentsActions, headerDrag: Modifier, onOpenIncident: (String) -> Unit, onNewSignal: () -> Unit, filtersOpen: Boolean = false) {
     val snackbar = remember { SnackbarHostState() }
-    var showFilters by rememberSaveable { mutableStateOf(false) }
+    var showFilters by rememberSaveable { mutableStateOf(filtersOpen) }
     val c = LocalHyleColors.current
 
     LaunchedEffect(s.message) { s.message?.let { snackbar.showSnackbar(it); viewModel.consumeMessage() } }
@@ -73,12 +105,13 @@ fun IncidentsRoom(viewModel: HomeViewModel, headerDrag: Modifier, onOpenIncident
             LazyRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(s.projects, key = { it.id }) { p -> HyleChip(selected = p.id == s.selected?.id, onClick = { viewModel.select(p.id) }, label = p.name) }
             }
-            PullToRefreshBox(isRefreshing = s.syncing, onRefresh = viewModel::syncNow, modifier = Modifier.weight(1f)) {
+            PullToRefreshBox(isRefreshing = s.syncing, onRefresh = viewModel.sync, modifier = Modifier.weight(1f)) {
                 LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (showFilters) item { FilterPanel(s.filters, viewModel) }
                     item { DigestBlock(s, viewModel) }
                     item {
-                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                             Severity.entries.reversed().forEach { sev ->
                                 Column {
                                     Text("${s.severityCounts[sev] ?: 0}", style = MaterialTheme.typography.headlineSmall, color = c.textHigh)
@@ -102,20 +135,20 @@ fun IncidentsRoom(viewModel: HomeViewModel, headerDrag: Modifier, onOpenIncident
 }
 
 @Composable
-private fun DigestBlock(s: HomeState, vm: HomeViewModel) {
+private fun DigestBlock(s: HomeState, vm: IncidentsActions) {
     val c = LocalHyleColors.current
     when {
         s.digest != null -> HyleCard {
             Text(s.digest, style = MaterialTheme.typography.bodyLarge, color = c.textHigh)
             s.digestProvenance?.let { ProvenanceBadge(it.first, it.second, Modifier.padding(top = 4.dp)) }
         }
-        s.aiConfigured && s.selected != null -> HyleChip(selected = false, onClick = vm::refreshDigest, label = "Write this week's digest")
+        s.aiConfigured && s.selected != null -> HyleChip(selected = false, onClick = vm.refreshDigest, label = "Write this week's digest")
         else -> Unit
     }
 }
 
 @Composable
-private fun FilterPanel(f: Filters, vm: HomeViewModel) {
+private fun FilterPanel(f: Filters, vm: IncidentsActions) {
     val c = LocalHyleColors.current
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Status", style = MaterialTheme.typography.labelMedium, color = c.textMid)
@@ -139,7 +172,7 @@ private fun FilterPanel(f: Filters, vm: HomeViewModel) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SwipeRow(inc: Incident, onOpen: (String) -> Unit, vm: HomeViewModel) {
+private fun SwipeRow(inc: Incident, onOpen: (String) -> Unit, vm: IncidentsActions) {
     val c = LocalHyleColors.current
     val state = rememberSwipeToDismissBoxState(
         confirmValueChange = { v ->

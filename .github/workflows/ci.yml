@@ -42,6 +42,9 @@ jobs:
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --console=plain
 
+      - name: Screenshots (Roborazzi goldens in app/src/test/screenshots)
+        run: ./gradlew verifyRoborazziDebug --console=plain
+
       - name: Android Lint
         run: ./gradlew lintDebug --console=plain
 
@@ -82,4 +85,5 @@ jobs:
           path: |
             app/build/reports/tests
             app/build/reports/lint-results-debug.html
+            app/build/outputs/roborazzi
           if-no-files-found: ignore

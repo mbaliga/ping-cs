@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -131,6 +132,9 @@ dependencies {
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
 
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.espresso.core)
@@ -144,3 +148,9 @@ ksp {
 // Room's MigrationTestHelper reads the exported schema JSONs as assets. Robolectric sees the debug
 // variant's merged assets, so the (tiny) schema JSONs ride in debug builds only — never in release.
 android.sourceSets.getByName("debug").assets.srcDir("$projectDir/schemas")
+
+// Screenshot goldens live with the tests. `recordRoborazziDebug` rewrites them; CI runs
+// `verifyRoborazziDebug`, which fails on a visual change that was not re-recorded.
+roborazzi {
+    outputDir.set(file("src/test/screenshots"))
+}
