@@ -12,7 +12,7 @@ android {
 
     defaultConfig {
         applicationId = "com.asoc.ping"
-        minSdk = 26
+        minSdk = 31 // Hyle's floor (owner decision, Dec 2026)
         targetSdk = 36
         versionCode = 3
         versionName = "1.1.0"
@@ -96,6 +96,9 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
+
+    // Hyle design system: colour system, tokens and Compose cells (see settings.gradle.kts).
+    implementation("com.asystemofcells:hyle:0.2.1")
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

@@ -81,7 +81,7 @@ class WidgetRenderRobolectricTest {
     @Test fun `API 31+ hands the launcher every size in one RemoteViews`() {
         val snap = richSnapshot()
         for (kind in WidgetKind.entries) {
-            val rv = WidgetRenderer.views(ctx, 9, kind, { faces.face(kind, it, snap) }, null)
+            val rv = WidgetRenderer.views(ctx, 9, kind, { faces.face(kind, it, snap) })
             // A size-mapped RemoteViews applies on its own (no app code runs in the launcher) and
             // inflates one of the kind's skeletons, filled.
             val v = rv.apply(ctx, FrameLayout(ctx))
@@ -89,34 +89,6 @@ class WidgetRenderRobolectricTest {
             val filled = listOf(R.id.w_value, R.id.w_lead, R.id.w_title, R.id.w_text).mapNotNull { v.findViewById<TextView>(it) }
             assertTrue("$kind", filled.any { it.visibility == View.VISIBLE && it.text.isNotBlank() })
         }
-    }
-
-    @Test @Config(sdk = [26])
-    fun `below API 31 the layout follows the portrait size, not the app's current orientation`() {
-        val snap = richSnapshot()
-        val kind = WidgetKind.INCIDENT_LIST
-        // A 4x3 widget: portrait 276 x 338, landscape 554 x 184.
-        val options = Bundle().apply {
-            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 276)
-            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 338)
-            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 554)
-            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 184)
-        }
-        for (orientation in listOf("port", "land")) {
-            RuntimeEnvironment.setQualifiers("+$orientation")
-            val c = ApplicationProvider.getApplicationContext<Context>()
-            val rv = WidgetRenderer.views(c, 3, kind, { faces.face(kind, it, snap) }, options)
-            assertEquals(orientation, R.layout.widget_list_large, rv.layoutId)
-            val v = rv.apply(c, FrameLayout(c))
-            assertEquals(orientation, View.VISIBLE, v.findViewById<View>(R.id.w_row_4).visibility)
-        }
-        // A one-row widget gets the one-line summary; no options at all, the small layout.
-        val oneRow = Bundle().apply {
-            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 276)
-            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 51)
-        }
-        assertEquals(R.layout.widget_line_tiny, WidgetRenderer.views(ctx, 3, kind, { faces.face(kind, it, snap) }, oneRow).layoutId)
-        assertEquals(R.layout.widget_line_small, WidgetRenderer.views(ctx, 3, kind, { faces.face(kind, it, snap) }, null).layoutId)
     }
 
     private fun findCell(v: View, valueId: Int): String? {

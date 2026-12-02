@@ -1,0 +1,11 @@
+Hyle Grotesk Plus is licensed under the SIL Open Font License, Version 1.1.
+It is Hyle Grotesk Classic with Hyle Deco sweep letterforms for N and R. It is a
+derivative work, not an original design, so it is not eligible for the Google
+Fonts catalog. It is free to use, modify, and redistribute under the OFL.
+
+----- SIL Open Font License 1.1 -----
+Copyright 2026 The Hyle Deco Project Authors (https://github.com/CONFIRM/hyle-deco)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org
+
+[Full OFL 1.1 legal text to be appended before submission -- unchanged boilerplate from https://openfontlicense.org]
