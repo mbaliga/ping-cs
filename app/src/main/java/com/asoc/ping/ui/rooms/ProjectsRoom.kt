@@ -30,6 +30,12 @@ import com.asystemofcells.hyle.theme.LocalHyleColors
 @Composable
 fun ProjectsRoom(vm: ProjectsViewModel, headerDrag: Modifier, onOpenProject: (String) -> Unit) {
     val rows by vm.rows.collectAsState()
+    ProjectsContent(rows, headerDrag, onOpenProject, onCreate = { name -> vm.create(name, onOpenProject) })
+}
+
+/** Stateless Projects (screenshots render it with fixed data). */
+@Composable
+fun ProjectsContent(rows: List<ProjectRow>, headerDrag: Modifier, onOpenProject: (String) -> Unit, onCreate: (String) -> Unit) {
     var creating by remember { mutableStateOf(false) }
     val c = LocalHyleColors.current
     Column(Modifier.fillMaxSize()) {
@@ -59,7 +65,7 @@ fun ProjectsRoom(vm: ProjectsViewModel, headerDrag: Modifier, onOpenProject: (St
             onDismissRequest = { creating = false },
             title = { Text("New project") },
             text = { HyleField(value = name, onValueChange = { name = it }, label = "Name, e.g. Fotoz", modifier = Modifier.fillMaxWidth()) },
-            confirmButton = { HyleButton("Create", onClick = { creating = false; vm.create(name, onOpenProject) }, enabled = name.isNotBlank()) },
+            confirmButton = { HyleButton("Create", onClick = { creating = false; onCreate(name) }, enabled = name.isNotBlank()) },
             dismissButton = { HyleButton("Cancel", onClick = { creating = false }, secondary = true) },
         )
     }

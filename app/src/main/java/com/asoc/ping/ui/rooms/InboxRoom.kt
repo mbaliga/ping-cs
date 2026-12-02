@@ -14,6 +14,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import com.asystemofcells.hyle.cells.HyleChip
 
 /** The origin: a to-do list of what needs the human (04-ROOMS-UX §3, Inbox). */
@@ -32,14 +34,30 @@ fun InboxRoom(
     val inbox by vm.inbox.collectAsState()
     val syncing by vm.syncing.collectAsState()
     val message by vm.message.collectAsState()
-    var showQuiet by rememberSaveable { mutableStateOf(false) }
-    val now = System.currentTimeMillis()
     LaunchedEffect(message) { message?.let { onMessage(it); vm.consumeMessage() } }
+    InboxContent(inbox, syncing, System.currentTimeMillis(), headerDrag, onOpenIncident, onOpenReply, vm::syncNow, onOverview, onNewSignal, onOpenProjects)
+}
 
+/** Stateless Inbox (screenshots render it with fixed data). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun InboxContent(
+    inbox: Inbox?,
+    syncing: Boolean,
+    now: Long,
+    headerDrag: Modifier,
+    onOpenIncident: (String) -> Unit,
+    onOpenReply: (String) -> Unit,
+    onSync: () -> Unit,
+    onOverview: () -> Unit,
+    onNewSignal: () -> Unit,
+    onOpenProjects: () -> Unit,
+) {
+    var showQuiet by rememberSaveable { mutableStateOf(false) }
     fun open(t: InboxTarget) = when (t) {
         is InboxTarget.Incident -> onOpenIncident(t.id)
         is InboxTarget.Reply -> onOpenReply(t.sourceKey)
-        InboxTarget.Sync -> vm.syncNow()
+        InboxTarget.Sync -> onSync()
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -47,13 +65,13 @@ fun InboxRoom(
             HyleChip(selected = false, onClick = onOverview, label = "− Overview")
             HyleChip(selected = false, onClick = onNewSignal, label = "+ Signal")
         }
-        PullToRefreshBox(isRefreshing = syncing, onRefresh = vm::syncNow, modifier = Modifier.weight(1f)) {
+        PullToRefreshBox(isRefreshing = syncing, onRefresh = onSync, modifier = Modifier.weight(1f)) {
             val box = inbox
             LazyColumn(Modifier.fillMaxSize()) {
                 if (box == null) return@LazyColumn
                 if (box.isEmpty) {
                     item { RoomNote("Nothing needs you. Pull down to sync. If no source is connected yet, open Projects (◀) to add a GitHub repo or Play app, or Settings (▼) to add a mailbox.") }
-                    item { HyleChip(selected = false, onClick = onOpenProjects, label = "◀ Open Projects", modifier = Modifier.then(Modifier)) }
+                    item { HyleChip(selected = false, onClick = onOpenProjects, label = "◀ Open Projects", modifier = Modifier.padding(horizontal = 20.dp)) }
                 }
                 if (box.needsYou.isNotEmpty()) {
                     item { RoomSection("Needs you", box.needsYou.size) }
@@ -65,7 +83,7 @@ fun InboxRoom(
                 }
                 if (box.quiet.isNotEmpty()) {
                     item { RoomSection("Quiet", box.quiet.size) }
-                    item { HyleChip(selected = showQuiet, onClick = { showQuiet = !showQuiet }, label = if (showQuiet) "Hide quiet" else "Show quiet") }
+                    item { HyleChip(selected = showQuiet, onClick = { showQuiet = !showQuiet }, label = if (showQuiet) "Hide quiet" else "Show quiet", modifier = Modifier.padding(horizontal = 20.dp)) }
                     if (showQuiet) items(box.quiet, key = { it.key }) { RoomLine(it.glyph, it.mark, it.app, it.text, InboxModel.age(now, it.at), { open(it.target) }) }
                 }
             }

@@ -76,10 +76,7 @@ fun IncidentDetailScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(state.incident?.title ?: "Incident", maxLines = 1) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
-            )
+            com.asoc.ping.ui.components.HyleTopBar(state.incident?.title ?: "Incident", onBack = onBack)
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
@@ -89,6 +86,7 @@ fun IncidentDetailScreen(
             return@Scaffold
         }
         LazyColumn(Modifier.padding(padding), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item { ContextStrip(state) }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (incident.summary.isNotBlank()) Text(incident.summary, style = MaterialTheme.typography.bodyLarge)
@@ -104,12 +102,12 @@ fun IncidentDetailScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Escalate", style = MaterialTheme.typography.titleMedium)
-                    OutlinedButton(onClick = { state.incident?.let { onCreateIssue(it.id) } }) { Text("Create GitHub issue…") }
+                    com.asystemofcells.hyle.cells.HyleButton("Create GitHub issue…", onClick = { state.incident?.let { onCreateIssue(it.id) } }, secondary = true)
                     InfoText("Opens a draft you review and confirm. Nothing is posted until you do.")
                     Text("Organise", style = MaterialTheme.typography.titleMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { picker = "merge" }, enabled = state.others.isNotEmpty()) { Text("Merge into…") }
-                        OutlinedButton(onClick = { picker = "recurring" }, enabled = state.others.isNotEmpty()) { Text("Recurring of…") }
+                        com.asystemofcells.hyle.cells.HyleButton("Merge into…", onClick = { picker = "merge" }, enabled = state.others.isNotEmpty(), secondary = true)
+                        com.asystemofcells.hyle.cells.HyleButton("Recurring of…", onClick = { picker = "recurring" }, enabled = state.others.isNotEmpty(), secondary = true)
                     }
                     InfoText("Merging is deterministic: the earliest incident survives and takes every signal. Only incidents in this project are offered.")
                 }
@@ -118,7 +116,7 @@ fun IncidentDetailScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text("Signals (${state.signals.size})", style = MaterialTheme.typography.titleMedium)
                     if (state.selectedForSplit.isNotEmpty()) {
-                        Button(onClick = { viewModel.splitOut { id -> if (id != null) onOpenIncident(id) } }) { Text("Split out ${state.selectedForSplit.size}") }
+                        com.asystemofcells.hyle.cells.HyleButton("Split out ${state.selectedForSplit.size}", onClick = { viewModel.splitOut { id -> if (id != null) onOpenIncident(id) } })
                     }
                 }
                 InfoText("Tick signals to split them into their own incident.")
@@ -147,10 +145,10 @@ private fun IncidentPicker(title: String, options: List<Incident>, onDismiss: ()
         title = { Text(title) },
         text = {
             Column {
-                OutlinedTextField(q, { q = it }, label = { Text("Search by title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                com.asystemofcells.hyle.cells.HyleField(q, { q = it }, label = "Search by title", singleLine = true, modifier = Modifier.fillMaxWidth())
                 LazyColumn(Modifier.padding(top = 8.dp)) {
                     items(options.filter { it.title.contains(q, ignoreCase = true) }.take(50), key = { it.id }) { inc ->
-                        TextButton(onClick = { onPick(inc.id) }, modifier = Modifier.fillMaxWidth()) {
+                        com.asystemofcells.hyle.cells.HyleCard(onClick = { onPick(inc.id) }, modifier = Modifier.padding(vertical = 4.dp)) {
                             Column(Modifier.fillMaxWidth()) {
                                 Text(inc.title, maxLines = 2)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { SeverityTag(inc.severity); StatusTag(inc.status) }
@@ -161,7 +159,7 @@ private fun IncidentPicker(title: String, options: List<Incident>, onDismiss: ()
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { com.asystemofcells.hyle.cells.HyleButton("Cancel", onClick = onDismiss, secondary = true) },
     )
 }
 
@@ -173,13 +171,13 @@ private fun SuggestionsPanel(list: List<SuggestionEntity>, aiConfigured: Boolean
             InfoText("AI is off. Choose a model in Settings to get triage and merge suggestions. Nothing is ever applied without your tap.")
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = vm::runTriage, enabled = !busy) { Text(if (busy) "Working…" else "Run triage") }
-                OutlinedButton(onClick = vm::runMergeSuggestions, enabled = !busy) { Text("Find duplicates") }
+                com.asystemofcells.hyle.cells.HyleButton(if (busy) "Working…" else "Run triage", onClick = vm::runTriage, enabled = !busy, secondary = true)
+                com.asystemofcells.hyle.cells.HyleButton("Find duplicates", onClick = vm::runMergeSuggestions, enabled = !busy, secondary = true)
             }
             InfoText("A model proposes; you accept or reject. Each suggestion shows where it ran.")
         }
         list.filter { it.kind != SuggestionKind.DIGEST.name && it.kind != SuggestionKind.REPLY_DRAFT.name }.forEach { s ->
-            OutlinedCard(Modifier.fillMaxWidth()) {
+            com.asystemofcells.hyle.cells.HyleCard {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     val o = runCatching { Json.parseToJsonElement(s.payloadJson).jsonObject }.getOrNull()
                     when (s.kind) {
@@ -198,8 +196,8 @@ private fun SuggestionsPanel(list: List<SuggestionEntity>, aiConfigured: Boolean
                     }
                     ProvenanceBadge(Provenance.parse(s.provenance), s.model)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { vm.accept(s.id) }) { Text("Accept") }
-                        OutlinedButton(onClick = { vm.reject(s.id) }) { Text("Reject") }
+                        com.asystemofcells.hyle.cells.HyleButton("Accept", onClick = { vm.accept(s.id) })
+                        com.asystemofcells.hyle.cells.HyleButton("Reject", onClick = { vm.reject(s.id) }, secondary = true)
                     }
                 }
             }
@@ -210,7 +208,7 @@ private fun SuggestionsPanel(list: List<SuggestionEntity>, aiConfigured: Boolean
 @Composable
 private fun SignalCard(signal: Signal, selected: Boolean, onToggle: () -> Unit, onReply: () -> Unit) {
     val context = LocalContext.current
-    OutlinedCard(Modifier.fillMaxWidth()) {
+    com.asystemofcells.hyle.cells.HyleCard {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Checkbox(checked = selected, onCheckedChange = { onToggle() })
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -228,13 +226,13 @@ private fun SignalCard(signal: Signal, selected: Boolean, onToggle: () -> Unit, 
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (!signal.sourceKey.startsWith("play-backfill:")) {
-                        Button(onClick = onReply) { Text(if (signal.replyState == com.asoc.ping.domain.model.ReplyState.SENT) "Edit reply" else "Reply") }
+                        com.asystemofcells.hyle.cells.HyleButton(if (signal.replyState == com.asoc.ping.domain.model.ReplyState.SENT) "Edit reply" else "Reply", onClick = onReply)
                     } else InfoText("Imported from a report: no review id, so it can't be replied to from here.")
                 }
                 if (signal.type == SignalType.EMAIL) {
-                    OutlinedButton(onClick = onReply) { Text("Reply by email…") }
+                    com.asystemofcells.hyle.cells.HyleButton("Reply by email…", onClick = onReply, secondary = true)
                 } else if (signal.type == SignalType.GITHUB_ISSUE && ReplyChannels.of(signal) == ReplyChannel.GITHUB_COMMENT) {
-                    OutlinedButton(onClick = onReply) { Text(if (signal.replyState == com.asoc.ping.domain.model.ReplyState.SENT) "Comment again…" else "Comment…") }
+                    com.asystemofcells.hyle.cells.HyleButton(if (signal.replyState == com.asoc.ping.domain.model.ReplyState.SENT) "Comment again…" else "Comment…", onClick = onReply, secondary = true)
                 }
             }
         }
@@ -245,7 +243,7 @@ private fun SignalCard(signal: Signal, selected: Boolean, onToggle: () -> Unit, 
 private fun SeverityMenu(current: Severity, onSelected: (Severity) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Column {
-        OutlinedButton(onClick = { expanded = true }) { Text("Severity") }
+        com.asystemofcells.hyle.cells.HyleButton("Severity", onClick = { expanded = true }, secondary = true)
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             Severity.entries.reversed().forEach { sev ->
                 val m = Marks.severity(sev)
@@ -259,12 +257,36 @@ private fun SeverityMenu(current: Severity, onSelected: (Severity) -> Unit) {
 private fun StatusMenu(current: IncidentStatus, onSelected: (IncidentStatus) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Column {
-        OutlinedButton(onClick = { expanded = true }) { Text("Status") }
+        com.asystemofcells.hyle.cells.HyleButton("Status", onClick = { expanded = true }, secondary = true)
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             IncidentStatus.entries.filter { it != IncidentStatus.MERGED }.forEach { st ->
                 val m = Marks.status(st)
                 DropdownMenuItem(text = { Text("${m.glyph} ${m.label}" + if (st == current) "  (current)" else "") }, onClick = { onSelected(st); expanded = false })
             }
         }
+    }
+}
+
+/**
+ * The Thread's context strip (04-ROOMS-UX §4): app · the cluster mark (its sources and size) · version
+ * and device when a recognised report carries them · the language when a review declares one.
+ */
+@Composable
+private fun ContextStrip(state: IncidentDetailUiState) {
+    val incident = state.incident ?: return
+    val c = com.asystemofcells.hyle.theme.LocalHyleColors.current
+    com.asystemofcells.hyle.cells.HyleCard {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            com.asoc.ping.ui.components.ClusterMark(incident.id, state.signals.map { it.type })
+            Text(state.projectName ?: incident.projectId, style = MaterialTheme.typography.labelLarge, color = c.textMid)
+        }
+        val size = state.signals.size
+        if (size > 1) Text("One of $size saying the same thing", style = MaterialTheme.typography.bodySmall, color = c.textMid)
+        state.signals.firstNotNullOfOrNull { com.asoc.ping.domain.reports.ReportSummary.lines(it.metadataJson)?.firstOrNull() }?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = c.textMid)
+        }
+        state.signals.firstNotNullOfOrNull { s ->
+            runCatching { kotlinx.serialization.json.Json.parseToJsonElement(s.metadataJson ?: return@runCatching null).let { j -> (j as kotlinx.serialization.json.JsonObject)["lang"]?.toString()?.trim('"') } }.getOrNull()?.takeIf { it.isNotBlank() }
+        }?.let { Text("Language: $it", style = MaterialTheme.typography.bodySmall, color = c.textMid) }
     }
 }

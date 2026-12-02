@@ -43,16 +43,16 @@ fun ManualSignalScreen(container: AppContainer, onBack: () -> Unit, onCreated: (
     var own by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    Scaffold(topBar = { TopAppBar(title = { Text("Add a signal") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) }) { padding ->
+    Scaffold(topBar = { com.asoc.ping.ui.components.HyleTopBar("Add a signal", onBack = onBack) }) { padding ->
         Column(Modifier.padding(padding).padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(title, { title = it }, label = { Text("What happened?") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(body, { body = it }, label = { Text("Details") }, minLines = 4, modifier = Modifier.fillMaxWidth())
+            com.asystemofcells.hyle.cells.HyleField(title, { title = it }, label = "What happened?", singleLine = true, modifier = Modifier.fillMaxWidth())
+            com.asystemofcells.hyle.cells.HyleField(body, { body = it }, label = "Details", singleLine = false, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Switch(own, { own = it }); Text("Make it its own incident")
+                com.asystemofcells.hyle.cells.HyleSwitch(own, { own = it }); Text("Make it its own incident")
             }
             InfoText("Otherwise it is grouped with similar signals in the selected project the next time you sync.")
             error?.let { Text(it) }
-            Button(enabled = title.isNotBlank(), onClick = {
+            com.asystemofcells.hyle.cells.HyleButton("Add", enabled = title.isNotBlank(), onClick = {
                 scope.launch {
                     try {
                         val pid = container.selectedProject.value ?: com.asoc.ping.domain.model.INBOX_PROJECT_ID
@@ -70,7 +70,7 @@ fun ManualSignalScreen(container: AppContainer, onBack: () -> Unit, onCreated: (
                         }
                     } catch (e: Exception) { error = e.message }
                 }
-            }) { Text("Add") }
+            })
         }
     }
 }

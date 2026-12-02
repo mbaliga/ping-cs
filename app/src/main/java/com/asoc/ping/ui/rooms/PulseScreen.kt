@@ -23,6 +23,12 @@ import com.asystemofcells.hyle.theme.LocalHyleColors
 @Composable
 fun PulseScreen(vm: PulseViewModel, onBack: () -> Unit, onOpenIncident: (String) -> Unit) {
     val p by vm.pulse.collectAsState()
+    PulseContent(p, onBack, onOpenIncident)
+}
+
+/** Stateless Pulse (screenshots render it with fixed data). */
+@Composable
+fun PulseContent(p: Pulse?, onBack: () -> Unit, onOpenIncident: (String) -> Unit) {
     val c = LocalHyleColors.current
     Column(Modifier.fillMaxSize()) {
         RoomHeader("Pulse", "◎") { HyleChip(selected = false, onClick = onBack, label = "+ Inbox") }

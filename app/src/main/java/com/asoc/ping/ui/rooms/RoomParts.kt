@@ -23,15 +23,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.asystemofcells.hyle.theme.LocalHyleColors
 
-/** A room's title line: the room's glyph and name, with its actions trailing. */
+/**
+ * A room's title line: the room's glyph and name, with its actions trailing. It wraps rather than
+ * squeezing: at large font scales the actions drop below the title instead of crushing it.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun RoomHeader(title: String, glyph: String, modifier: Modifier = Modifier, actions: @Composable () -> Unit = {}) {
     val c = LocalHyleColors.current
-    Row(
+    androidx.compose.foundation.layout.FlowRow(
         modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(end = 12.dp).semantics(mergeDescendants = true) { heading() }, verticalAlignment = Alignment.CenterVertically) {
             Text(glyph, style = MaterialTheme.typography.titleLarge, color = c.violet)
             Text("  $title", style = MaterialTheme.typography.headlineMedium, color = c.textHigh, maxLines = 1)
         }

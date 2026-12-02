@@ -47,6 +47,11 @@ class AppSettingsStore(context: Context) {
         get() = prefs.getString("ai_model", null)
         set(value) = prefs.edit().putString("ai_model", value).apply()
 
+    /** True once the first public send was confirmed; the "public and permanent" note then sits behind ⓘ. */
+    var seenPublicNote: Boolean
+        get() = prefs.getBoolean("seen_public_note", false)
+        set(value) = prefs.edit().putBoolean("seen_public_note", value).apply()
+
     /** True once the user finished or skipped the guided first run. */
     var firstRunDismissed: Boolean
         get() = prefs.getBoolean("first_run_dismissed", false)

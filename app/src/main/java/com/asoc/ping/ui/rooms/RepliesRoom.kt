@@ -21,7 +21,13 @@ import java.util.Date
 @Composable
 fun RepliesRoom(vm: RepliesViewModel, headerDrag: Modifier, onOpenReply: (String) -> Unit, onOpenIncident: (String) -> Unit) {
     val r by vm.replies.collectAsState()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    RepliesContent(r, headerDrag, onOpenReply, onOpenIncident)
+}
+
+/** Stateless Replies (screenshots render it with fixed data). */
+@Composable
+fun RepliesContent(r: Replies?, headerDrag: Modifier, onOpenReply: (String) -> Unit, onOpenIncident: (String) -> Unit, initialTab: Int = 0) {
+    var tab by rememberSaveable { mutableIntStateOf(initialTab) }
     val fmt = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
     Column(Modifier.fillMaxSize()) {
         RoomHeader("Replies", Room.REPLIES.glyph, headerDrag)
