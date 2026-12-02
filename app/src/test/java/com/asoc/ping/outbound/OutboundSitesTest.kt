@@ -58,7 +58,7 @@ class OutboundSitesTest {
     }
 
     @Test fun `HTTP write calls exist only in the three sites and known non-content calls`() {
-        val writeCall = Regex("""\.(post|put|patch|delete)\(""")
+        val writeCall = Regex("""(?<!tmp)\.(post|put|patch|delete)\(""") // `tmp.delete()` is a local temp file (PollHealth), not HTTP
         val found = kt.associate { it.name to writeCall.findAll(it.readText()).count() }.filterValues { it > 0 }
         val expected = mapOf(
             // the three outbound sites

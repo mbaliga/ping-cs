@@ -1,6 +1,7 @@
 package com.asoc.ping.ui.nav
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.input.key.Key
@@ -36,6 +37,7 @@ import com.asoc.ping.ui.reply.ReplyViewModel
 import com.asoc.ping.ui.settings.SettingsScreen
 import com.asoc.ping.ui.settings.SettingsViewModel
 import com.asoc.ping.ui.vmFactory
+import com.asoc.ping.widget.WidgetTap
 
 /**
  * Hardware-keyboard navigation for desktop-mode windows: Esc goes back, Ctrl+, opens Settings,
@@ -64,10 +66,31 @@ fun NavHostController.handleShortcut(event: KeyEvent): Boolean {
 }
 
 @Composable
-fun CsAppNavHost(container: AppContainer, nav: NavHostController = rememberNavController()) {
+fun CsAppNavHost(
+    container: AppContainer,
+    nav: NavHostController = rememberNavController(),
+    widgetTap: WidgetTap? = null,
+    onWidgetTapHandled: () -> Unit = {},
+) {
     // Decide once, before the first frame of the graph, whether this is a fresh install.
     val start by produceState<String?>(null) { value = FirstRunPolicy.startDestination(container.needsFirstRun()) }
     val startDestination = start ?: return
+    // A home-screen widget tap only ever opens a screen; it never acts on anything.
+    LaunchedEffect(widgetTap) {
+        val tap = widgetTap ?: return@LaunchedEffect
+        nav.popBackStack(Destinations.HOME, inclusive = false)
+        when (tap) {
+            // MainActivity is exported, so the id may come from anywhere (or name a project archived
+            // since the widget was drawn): select only an existing, active project.
+            is WidgetTap.Home -> tap.projectId
+                ?.takeIf { pid -> container.projectRepository.find(pid)?.archived == false }
+                ?.let { container.selectProject(it) }
+            is WidgetTap.Incident -> nav.navigate(Destinations.incidentDetail(tap.incidentId))
+            is WidgetTap.Reply -> nav.navigate(Destinations.reply(tap.sourceKey))
+            WidgetTap.Projects -> nav.navigate(Destinations.PROJECTS)
+        }
+        onWidgetTapHandled()
+    }
     NavHost(navController = nav, startDestination = startDestination) {
         composable(Destinations.FIRST_RUN) {
             val vm: FirstRunViewModel = viewModel(factory = vmFactory { FirstRunViewModel(container) })

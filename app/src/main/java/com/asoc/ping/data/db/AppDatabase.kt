@@ -37,6 +37,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun projectDao(): com.asoc.ping.data.db.dao.ProjectDao
     abstract fun sourceHealthDao(): com.asoc.ping.data.db.dao.SourceHealthDao
     abstract fun governanceDao(): com.asoc.ping.data.db.dao.GovernanceDao
+    /** Read-only queries for the home-screen widgets (no entity, so no schema change). */
+    abstract fun widgetDao(): com.asoc.ping.data.db.dao.WidgetDao
 
     companion object {
         const val DATABASE_NAME = "csapp.db"

@@ -1,5 +1,6 @@
 package com.asoc.ping.ui
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -20,11 +22,17 @@ import com.asoc.ping.ui.nav.CsAppNavHost
 import com.asoc.ping.ui.nav.handleShortcut
 import com.asoc.ping.ui.theme.CsAppCrashRecoveryStyle
 import com.asoc.ping.ui.theme.CsAppTheme
+import com.asoc.ping.widget.WidgetTap
 import com.asystemofcells.crashrecovery.CrashRecovery
 
 class MainActivity : ComponentActivity() {
+    /** Where a home-screen widget tap asked to land; consumed once the nav host has navigated. */
+    private val widgetTap = mutableStateOf<WidgetTap?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A fresh launch from a widget (not a re-creation after rotation, which keeps its back stack).
+        if (savedInstanceState == null) widgetTap.value = tapOf(intent)
 
         // If the previous run crashed (or AppContainer failed to build during
         // Application.onCreate, which also lands a report via CrashRecovery.captureInitError),
@@ -45,7 +53,7 @@ class MainActivity : ComponentActivity() {
                         contentAlignment = Alignment.TopCenter,
                     ) {
                         Box(modifier = Modifier.fillMaxHeight().widthIn(max = 840.dp).fillMaxWidth()) {
-                            CsAppNavHost(container, nav)
+                            CsAppNavHost(container, nav, widgetTap = widgetTap.value, onWidgetTapHandled = { widgetTap.value = null })
                         }
                     }
                 }
@@ -55,4 +63,16 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(Unit) { CrashRecovery.clear(applicationContext) }
         }
     }
+
+    /** A widget tap while the app is already open (CLEAR_TOP | SINGLE_TOP) arrives here. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        tapOf(intent)?.let { widgetTap.value = it }
+    }
+
+    /** Reopening from Recents replays the original intent; that is not a new widget tap. */
+    private fun tapOf(intent: Intent?): WidgetTap? =
+        intent?.takeIf { it.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 }
+            ?.let { WidgetTap.parse(it.getStringExtra(WidgetTap.EXTRA_DEST), it.getStringExtra(WidgetTap.EXTRA_ARG)) }
 }
