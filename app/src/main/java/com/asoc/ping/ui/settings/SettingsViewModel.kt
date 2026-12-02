@@ -27,6 +27,7 @@ data class SettingsUiState(
     val aiModel: String = "",
     val hasAiKey: Boolean = false,
     val intervalMinutes: Int = 30,
+    val notifyNew: Boolean = false,
     val busy: Boolean = false,
     val status: String? = null,
 )
@@ -49,6 +50,7 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
         aiModel = c.settingsStore.aiModel.orEmpty(),
         hasAiKey = !c.credentialStore.getSecret(AppContainer.AI_KEY).isNullOrBlank(),
         intervalMinutes = c.settingsStore.pollIntervalMinutes,
+        notifyNew = c.settingsStore.notifyNewSignals,
     )
 
     private fun say(msg: String) = _ui.update { it.copy(status = msg) }
@@ -61,6 +63,15 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
         } catch (e: Exception) { say("That doesn't look like a service-account key JSON") }
     }
     fun clearCredentials() { c.credentialStore.clearAll(); _ui.value = load().copy(status = "All credentials cleared") }
+
+    fun setNotifyNew(on: Boolean) {
+        c.settingsStore.notifyNewSignals = on
+        // Start from now: turning it on never floods you with everything already in the app.
+        if (on) c.settingsStore.notifiedUpTo = System.currentTimeMillis()
+        _ui.value = load().copy(status = if (on) "New-signal notifications on" else "New-signal notifications off")
+    }
+
+    fun setGuidance(g: com.asoc.ping.ui.guidance.Guidance) = c.setGuidance(g)
 
     fun setInterval(minutes: Int) {
         c.settingsStore.pollIntervalMinutes = minutes

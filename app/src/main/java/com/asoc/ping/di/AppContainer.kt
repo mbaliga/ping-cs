@@ -40,6 +40,13 @@ class AppContainer(context: Context) {
 
     val settingsStore: AppSettingsStore by lazy { AppSettingsStore(appContext) }
 
+    /** The Guidance dial, observable so the whole UI follows a change made in Settings. */
+    val guidance: kotlinx.coroutines.flow.MutableStateFlow<com.asoc.ping.ui.guidance.Guidance> by lazy {
+        kotlinx.coroutines.flow.MutableStateFlow(com.asoc.ping.ui.guidance.Guidance.parse(settingsStore.guidance))
+    }
+
+    fun setGuidance(g: com.asoc.ping.ui.guidance.Guidance) { settingsStore.guidance = g.name; guidance.value = g }
+
     val database: AppDatabase by lazy {
         Room.databaseBuilder(appContext, AppDatabase::class.java, AppDatabase.DATABASE_NAME)
             .addMigrations(com.asoc.ping.data.db.Migrations.MIGRATION_1_2, com.asoc.ping.data.db.Migrations.MIGRATION_2_3, com.asoc.ping.data.db.Migrations.MIGRATION_3_4)

@@ -82,7 +82,12 @@ fun ReplyScreen(viewModel: ReplyViewModel, onBack: () -> Unit) {
                 com.asystemofcells.hyle.cells.HyleButton(if (state.aiBusy) "Drafting…" else "Draft with AI", onClick = viewModel::requestAiDraft, enabled = !state.aiBusy, secondary = true)
             } else InfoText("AI drafting is off. Set a model in Settings to enable it; you can always write the reply yourself.")
             state.aiError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            state.aiDraft?.let { d ->
+            var showSuggestion by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+            val guidance = com.asoc.ping.ui.guidance.LocalGuidance.current
+            if (state.aiDraft != null && !guidance.suggestionExpanded && !showSuggestion) {
+                com.asystemofcells.hyle.cells.HyleChip(selected = false, onClick = { showSuggestion = true }, label = "◇ Show suggested draft")
+            }
+            state.aiDraft?.takeIf { guidance.suggestionExpanded || showSuggestion }?.let { d ->
                 val text = runCatching { Json.parseToJsonElement(d.payloadJson).jsonObject["text"]?.jsonPrimitive?.content }.getOrNull().orEmpty()
                 com.asystemofcells.hyle.cells.HyleCard {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

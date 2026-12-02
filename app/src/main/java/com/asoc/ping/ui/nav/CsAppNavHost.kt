@@ -116,11 +116,16 @@ fun CsAppNavHost(
                         Room.INCIDENTS -> IncidentsRoom(incidents, drag, openIncident, newSignal)
                         Room.PROJECTS -> ProjectsRoom(projects, drag, onOpenProject = { nav.navigate(Destinations.project(it)) })
                         Room.REPLIES -> RepliesRoom(replies, drag, openReply, openIncident)
-                        Room.SETTINGS -> SettingsRoom(settings, drag)
+                        Room.SETTINGS -> SettingsRoom(settings, drag, onOpenModels = { nav.navigate(Destinations.MODELS) { launchSingleTop = true } })
                     }
                 }
                 androidx.compose.material3.SnackbarHost(snackbar, androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
             }
+        }
+        composable(Destinations.MODELS) {
+            val vm: com.asoc.ping.ui.models.ModelsViewModel = viewModel(factory = vmFactory { com.asoc.ping.ui.models.ModelsViewModel(container) })
+            val settings: SettingsViewModel = viewModel(key = "models-settings", factory = vmFactory { SettingsViewModel(container) })
+            com.asoc.ping.ui.models.ModelsScreen(vm, settings, onBack = { nav.popBackStack() })
         }
         composable(Destinations.PULSE) {
             val vm: PulseViewModel = viewModel(factory = vmFactory { PulseViewModel(container) })

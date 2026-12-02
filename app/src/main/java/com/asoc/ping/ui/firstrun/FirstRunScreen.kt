@@ -68,6 +68,14 @@ private fun ProjectStep(vm: FirstRunViewModel) {
     com.asystemofcells.hyle.cells.HyleField(name, { name = it }, label = "App name", singleLine = true, modifier = Modifier.fillMaxWidth())
     com.asystemofcells.hyle.cells.HyleField(pkg, { pkg = it }, label = "Play package name (optional, e.g. com.example.app)", singleLine = true, modifier = Modifier.fillMaxWidth())
     com.asystemofcells.hyle.cells.HyleButton("Next: connect GitHub", onClick = { vm.createProject(name, pkg) }, enabled = name.isNotBlank())
+    Text("How much should Ping explain?", style = MaterialTheme.typography.titleMedium)
+    val current = com.asoc.ping.ui.guidance.LocalGuidance.current
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        com.asoc.ping.ui.guidance.Guidance.entries.forEach { g ->
+            com.asystemofcells.hyle.cells.HyleChip(selected = g == current, onClick = { vm.setGuidance(g) }, label = "${g.glyph} ${g.label}")
+        }
+    }
+    InfoText("You can change this any time in Settings → Guidance.")
 }
 
 @Composable

@@ -53,7 +53,7 @@ import com.asoc.ping.work.PollScheduler
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsRoom(vm: SettingsViewModel, headerDrag: Modifier) {
+fun SettingsRoom(vm: SettingsViewModel, headerDrag: Modifier, onOpenModels: () -> Unit = {}) {
     val s by vm.uiState.collectAsState()
     val boxes by vm.mailboxes.collectAsState()
     val health by vm.sourceHealth.collectAsState()
@@ -122,13 +122,45 @@ fun SettingsRoom(vm: SettingsViewModel, headerDrag: Modifier) {
                 }
             }
 
-            item { AiSection(s, vm) }
+            item {
+                Section("Models", "Where AI suggestions come from: a model on this phone (through ASOM) or a cloud provider with your own key.") {
+                    val preset = s.aiPreset
+                    Text(when {
+                        preset == null -> "○ AI is off"
+                        preset.local -> "◉ On this phone · ${preset.label}"
+                        else -> "◌ Cloud · ${preset.label}"
+                    }, style = MaterialTheme.typography.bodyLarge)
+                    HyleButton("Open Models", onClick = onOpenModels)
+                }
+            }
 
             item {
                 Section("Sync", "How often Ping checks for new reviews, issues and mail while you're online. You can always pull down on Home to sync now.") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PollScheduler.INTERVAL_CHOICES_MINUTES.forEach { m ->
                             HyleChip(selected = s.intervalMinutes == m, onClick = { vm.setInterval(m) }, label = "$m min")
+                        }
+                    }
+                    val permission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
+                        vm.setNotifyNew(granted)
+                    }
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        com.asystemofcells.hyle.cells.HyleSwitch(checked = s.notifyNew, onCheckedChange = { on ->
+                            if (on) permission.launch(android.Manifest.permission.POST_NOTIFICATIONS) else vm.setNotifyNew(false)
+                        })
+                        Text(if (s.notifyNew) "✓ Notify me of new signals" else "○ Notify me of new signals", style = MaterialTheme.typography.bodyLarge)
+                    }
+                    InfoText("After a background sync, one notification per app with new unanswered reviews, issues or mail. The lock screen shows counts only. Off by default.")
+                }
+            }
+
+            item {
+                Section("Guidance", "How much Ping explains as you work.") {
+                    val current = com.asoc.ping.ui.guidance.LocalGuidance.current
+                    com.asoc.ping.ui.guidance.Guidance.entries.forEach { g ->
+                        com.asystemofcells.hyle.cells.HyleCard(onClick = { vm.setGuidance(g) }, selected = g == current) {
+                            Text("${g.glyph} ${g.label}", style = MaterialTheme.typography.titleMedium)
+                            Text(g.description, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -192,7 +224,7 @@ private fun AddMailbox(vm: SettingsViewModel) {
 }
 
 @Composable
-private fun AiSection(s: SettingsUiState, vm: SettingsViewModel) {
+internal fun AiSection(s: SettingsUiState, vm: SettingsViewModel) {
     var preset by remember(s.aiPreset) { mutableStateOf(s.aiPreset) }
     var url by remember(s.aiPreset, s.aiBaseUrl) { mutableStateOf(s.aiBaseUrl.ifBlank { s.aiPreset?.baseUrl.orEmpty() }) }
     var model by remember(s.aiPreset, s.aiModel) { mutableStateOf(s.aiModel.ifBlank { s.aiPreset?.defaultModel.orEmpty() }) }

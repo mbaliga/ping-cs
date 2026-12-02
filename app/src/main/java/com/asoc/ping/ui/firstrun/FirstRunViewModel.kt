@@ -66,6 +66,8 @@ class FirstRunViewModel(private val c: AppContainer) : ViewModel() {
         }
     }
 
+    fun setGuidance(g: com.asoc.ping.ui.guidance.Guidance) = c.setGuidance(g)
+
     fun skipGithub() = go(FirstRunStep.MAIL)
 
     fun addMailbox(host: String, port: Int, user: String, appPassword: String, filter: String) {

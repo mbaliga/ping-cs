@@ -5,6 +5,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Opt-in only (Settings → Sync): new-signal notifications after a background sync. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".CsAppApplication"
@@ -30,6 +32,13 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- ping://incident/<id>, ping://signal/<sourceKey>, ping://inbox (ui/nav/DeepLinks.kt).
+                 Not BROWSABLE: web pages cannot open it; a link only opens a screen. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="ping" />
             </intent-filter>
         </activity>
 

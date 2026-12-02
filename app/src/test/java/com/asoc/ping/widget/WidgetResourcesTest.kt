@@ -186,7 +186,9 @@ class WidgetResourcesTest {
         }
         assertEquals("false", receivers.getValue(".widget.WidgetRefreshReceiver").a("exported"))
         val permissions = manifest.all().filter { it.tagName == "uses-permission" }.map { it.a("name") }.toSet()
-        assertEquals(setOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE"), permissions)
+        // POST_NOTIFICATIONS is C2's opt-in new-signal notification (off by default, requested only when
+        // the user turns it on in Settings); the widgets themselves still add none.
+        assertEquals(setOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.POST_NOTIFICATIONS"), permissions)
     }
 
     @Test fun `every widget string and plural the code names exists`() {
