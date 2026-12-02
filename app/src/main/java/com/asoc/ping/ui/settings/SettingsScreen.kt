@@ -53,7 +53,7 @@ import com.asoc.ping.work.PollScheduler
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsRoom(vm: SettingsViewModel, headerDrag: Modifier) {
+fun SettingsRoom(vm: SettingsViewModel, headerDrag: Modifier, onOpenModels: () -> Unit = {}) {
     val s by vm.uiState.collectAsState()
     val boxes by vm.mailboxes.collectAsState()
     val health by vm.sourceHealth.collectAsState()
@@ -122,7 +122,17 @@ fun SettingsRoom(vm: SettingsViewModel, headerDrag: Modifier) {
                 }
             }
 
-            item { AiSection(s, vm) }
+            item {
+                Section("Models", "Where AI suggestions come from: a model on this phone (through ASOM) or a cloud provider with your own key.") {
+                    val preset = s.aiPreset
+                    Text(when {
+                        preset == null -> "○ AI is off"
+                        preset.local -> "◉ On this phone · ${preset.label}"
+                        else -> "◌ Cloud · ${preset.label}"
+                    }, style = MaterialTheme.typography.bodyLarge)
+                    HyleButton("Open Models", onClick = onOpenModels)
+                }
+            }
 
             item {
                 Section("Sync", "How often Ping checks for new reviews, issues and mail while you're online. You can always pull down on Home to sync now.") {
@@ -214,7 +224,7 @@ private fun AddMailbox(vm: SettingsViewModel) {
 }
 
 @Composable
-private fun AiSection(s: SettingsUiState, vm: SettingsViewModel) {
+internal fun AiSection(s: SettingsUiState, vm: SettingsViewModel) {
     var preset by remember(s.aiPreset) { mutableStateOf(s.aiPreset) }
     var url by remember(s.aiPreset, s.aiBaseUrl) { mutableStateOf(s.aiBaseUrl.ifBlank { s.aiPreset?.baseUrl.orEmpty() }) }
     var model by remember(s.aiPreset, s.aiModel) { mutableStateOf(s.aiModel.ifBlank { s.aiPreset?.defaultModel.orEmpty() }) }

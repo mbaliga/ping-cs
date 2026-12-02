@@ -146,6 +146,15 @@ class RoomScreenshotTest {
     @Test fun compass_dark() = shot("compass_dark", true) { Compass(Room.PROJECTS) {} }
     @Test fun compass_light_200() = shot("compass_light_200", false, 2f) { Compass(Room.REPLIES) {} }
 
+    @Test fun models_dark() = shot("models_dark", true) {
+        val cat = com.asoc.ping.data.ai.ModelCatalogue.parse(java.io.File("src/main/assets/models/catalogue.v1.json").readText())
+        com.asoc.ping.ui.models.ModelsContent(
+            com.asoc.ping.ui.models.ModelsUi(catalogue = cat, deviceRamMb = 12_288, asom = com.asoc.ping.data.ai.AsomStatus.Ready(listOf("gemma4-e2b", "qwen3.5-2b")),
+                activePreset = com.asoc.ping.domain.ai.ProviderPreset.ASOM, activeModel = "gemma4-e2b"),
+            {}, {}, {},
+        ) { androidx.compose.material3.Text("(cloud providers)") }
+    }
+
     @Test fun review_sheet_dark() {
         rule.setContent {
             CsAppTheme(useDarkTheme = true) {

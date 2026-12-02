@@ -84,3 +84,13 @@ desktop-mode display with a hardware keyboard (for example the RedMagic with an 
 | N-2 | Deep link | `adb shell am start -a android.intent.action.VIEW -d "ping://incident/<an incident id>"` | The incident opens; Back returns to the Inbox | ☐ |
 | N-3 | Notifications | Settings → Sync → Notify me (allow the permission); sync every 15 min; send yourself a test mail and open a test issue | One notification per app; the lock screen shows only "N new signals"; tapping opens the incident or the Inbox; nothing is announced twice | ☐ |
 | N-4 | Notifications off | Turn it off | No further notifications | ☐ |
+
+## Models room (C3, owner-run)
+
+**NEEDS-DEVICE-VALIDATION.**
+
+| # | Check | How | Expected | Result |
+|---|---|---|---|---|
+| M-1 | ASOM not running | Settings → Models → Check ASOM with ASOM closed | "✕ ASOM is not running on this phone…" | ☐ |
+| M-2 | ASOM running | Start ASOM's server with one model; Check ASOM; tap the model | It is listed with ◉; "Now drafting with ◉ On this phone · ASOM · <model>"; an AI draft on a reply shows the on-device badge | ☐ |
+| M-3 | Catalogue fit | Open the Catalogue on the RedMagic | The recommended model is marked; fit marks match the phone's memory | ☐ |

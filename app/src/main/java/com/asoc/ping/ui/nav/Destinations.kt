@@ -9,6 +9,7 @@ object Destinations {
     const val REPLY = "reply/{sourceKey}"
     /** Z-out from the Inbox. Settings and Projects are rooms inside HOME, not routes. */
     const val PULSE = "pulse"
+    const val MODELS = "models"
     const val PROJECT_DETAIL = "project/{projectId}"
 
     fun incidentDetail(id: String) = "incident/${android.net.Uri.encode(id)}"
