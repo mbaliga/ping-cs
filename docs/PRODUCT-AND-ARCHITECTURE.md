@@ -95,7 +95,7 @@ reply cannot silently rewrite the record of what was replied to.
 
 ## 2. Interaction patterns
 
-csapp uses **standard Material 3 navigation** — a `NavHost` with a stack, a top app bar, a FAB.
+Ping uses the **room grammar** (`ui/rooms/`, `docs/design/2026-11/04-ROOMS-UX.md`): Inbox at the origin, Incidents / Projects / Replies / Settings as cardinal rooms, Pulse as Z-out, detail screens as Z-in routes on a `NavHost`.
 It is a console for a focused task, not an ambient browsing app, and it predates the
 constellation's spatial-shell work.
 
@@ -268,7 +268,7 @@ CI runs unit tests, lint and a debug assemble.
 - **No push.** Polling is every 30 minutes via WorkManager; there is no webhook or FCM path, so
   the app is not a real-time alerting tool.
 - **Single repo / single package.** Settings hold one GitHub `owner/repo` and one Play package.
-- **This app predates the constellation's spatial shell.** It uses standard Material navigation.
+- **Rooms on Hyle.** The shell and rooms use Hyle cells; detail screens are being moved over (C1b).
   Adopting `com.asystemofcells:cell-shell` is a candidate once the two testable apps have validated the
   pattern.
 - **Android only today.** Multi-platform ports (Ubuntu Touch, Linux, iOS/iPadOS, macOS, Windows) are planned, not built; see [PORTING-PLAN.md](PORTING-PLAN.md).

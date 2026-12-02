@@ -39,6 +39,7 @@ class FakeGovernanceDao : com.asoc.ping.data.db.dao.GovernanceDao {
     override suspend fun insertReplyLog(entry: com.asoc.ping.data.db.entities.ReplyLogEntity): Long { logs += entry; return logs.size.toLong() }
     override fun observeReplyLog(key: String) = kotlinx.coroutines.flow.flowOf(logs.filter { it.signalSourceKey == key })
     override suspend fun allReplyLog() = logs.toList()
+    override fun observeAllReplyLog() = kotlinx.coroutines.flow.flowOf(logs.toList())
     override suspend fun upsertQuota(q: com.asoc.ping.data.db.entities.QuotaEntity) { quotas[q.bucketKey] = q }
     override suspend fun findQuota(key: String) = quotas[key]
     override suspend fun upsertSuggestion(s: com.asoc.ping.data.db.entities.SuggestionEntity) { suggestions[s.id] = s }

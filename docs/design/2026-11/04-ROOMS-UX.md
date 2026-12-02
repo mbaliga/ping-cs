@@ -8,6 +8,7 @@ Hard constraints carried over: `CLAUDE.md` rules 1–9 (one send site, AI sugges
 
 - **Origin room** at the centre; system **Back** from any cardinal room returns to it; **Up** is hierarchical inside a room.
 - **Planar swipes** to four cardinal rooms; a bottom **compass** for tap parity; TalkBack custom actions; hardware keys (`Alt+arrows`, `Esc`).
+  - *Amended Dec 2026 (C1a):* swipes start on the room header (and the compass), not anywhere on screen — lists scroll vertically, rows have their own swipes, and the screen edges belong to system Back.
 - **Z axis**: pinch out = overview of the room; pinch in on an item = detail; `+/−` and zoom-to-fit for parity.
 - **Immersive** (chrome hidden) and **regular** modes, full parity, default regular.
 - Predictive back; restoration of room + Z + scroll + open sheet + composer draft; RTL mirrors the spatial model.

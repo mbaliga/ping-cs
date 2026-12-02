@@ -32,10 +32,10 @@ desktop-mode display with a hardware keyboard (for example the RedMagic with an 
 |---|---|---|---|---|
 | D1 | Freeform resize | Open csapp in a freeform / desktop window; drag the edges, then rotate or snap | Window resizes without restart or crash; state kept | ☐ |
 | D2 | 840 dp cap | Widen the window past about 840 dp | Content stays one centred column 840 dp wide; no stretched rows | ☐ |
-| D3 | Esc | On Incident, Projects, Settings: press Esc | Goes back one screen; on Home Esc does nothing | ☐ |
-| D4 | Ctrl+, | Press Ctrl+, from Home or Projects | Opens Settings (one copy; pressing again adds none) | ☐ |
-| D5 | Ctrl+1 / Ctrl+2 | Press Ctrl+2 then Ctrl+1 | Projects, then back to Home | ☐ |
-| D6 | Ctrl+N | Press Ctrl+N from Home | Opens the new-signal screen | ☐ |
+| D3 | Esc | On an incident: Esc; in a cardinal room: Esc | Back one screen; from a cardinal room, back to the Inbox; in the Inbox nothing happens | ☐ |
+| D4 | Ctrl+, | Press Ctrl+, from any room or screen | The Settings room (south) opens | ☐ |
+| D5 | Ctrl+1…4, Alt+arrows | Ctrl+2, Ctrl+3, Ctrl+4, Ctrl+1; then Alt+↑ and Alt+↓ | Projects, Incidents, Replies, Inbox; Alt+↑ opens Incidents, Alt+↓ returns to the Inbox | ☐ |
+| D6 | Ctrl+N | Press Ctrl+N from any room | Opens the new-signal screen | ☐ |
 | D7 | No send by keyboard | On the reply screen press Enter, Ctrl+Enter, Esc | Nothing is sent; the dialog's Send button remains the only way | ☐ |
 
 ## Owner checks for 1.1.0 (execution brief §5)
@@ -57,3 +57,17 @@ desktop-mode display with a hardware keyboard (for example the RedMagic with an 
 | N11 | Crash recovery | In the debug build force a crash; relaunch | The recovery screen appears on relaunch; Continue returns to the app | ☐ |
 | N12 | Play reviews and Gmail sign-in | Only once an app is live on Play and you want Gmail: add the service-account key and a Play package; try Gmail sign-in | Reviews arrive and a reply works; if Gmail consent fails, record the exact error (see row 5) | ☐ |
 | N13 | Upgrade in place | Install the signed release APK, add a project and mailbox, then install a later signed build with a higher versionCode over it (no uninstall) | The app keeps its projects, mailbox and credentials and opens on Home, not first run | ☐ |
+
+## Rooms (C1, owner-run)
+
+**NEEDS-DEVICE-VALIDATION.**
+
+| # | Check | How | Expected | Result |
+|---|---|---|---|---|
+| R1 | Compass | Tap each compass cell | Each room opens; the cell you are in is filled; every cell shows its word | ☐ |
+| R2 | Back to origin | Open any cardinal room; press system Back | Back to the Inbox; Back again leaves the app | ☐ |
+| R3 | Header swipe | Drag the room title right, left, down, up from the Inbox | Projects, Replies, Incidents, Settings; dragging the other way returns | ☐ |
+| R4 | Overview | Pinch two fingers together on the Inbox; also tap "− Overview" | Pulse opens; Back returns | ☐ |
+| R5 | Restore | Open Replies → Sent; rotate; then background the app and kill it from Developer options | Still on Replies → Sent | ☐ |
+| R6 | TalkBack | Turn on TalkBack; use the custom actions menu on any room | "Go to <room>" for every other room and "Overview of the week" on the Inbox | ☐ |
+| R7 | 200 % font | Display size and font to max | Every room readable; compass words fit or truncate cleanly | ☐ |

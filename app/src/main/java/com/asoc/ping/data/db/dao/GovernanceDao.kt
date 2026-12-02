@@ -14,6 +14,7 @@ interface GovernanceDao {
     @Insert suspend fun insertReplyLog(entry: ReplyLogEntity): Long
     @Query("SELECT * FROM reply_log WHERE signalSourceKey = :key ORDER BY sentAt DESC") fun observeReplyLog(key: String): Flow<List<ReplyLogEntity>>
     @Query("SELECT * FROM reply_log ORDER BY sentAt DESC") suspend fun allReplyLog(): List<ReplyLogEntity>
+    @Query("SELECT * FROM reply_log ORDER BY sentAt DESC") fun observeAllReplyLog(): Flow<List<ReplyLogEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertQuota(q: QuotaEntity)
     @Query("SELECT * FROM quota_buckets WHERE bucketKey = :key") suspend fun findQuota(key: String): QuotaEntity?

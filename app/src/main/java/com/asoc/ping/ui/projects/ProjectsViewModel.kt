@@ -24,6 +24,15 @@ class ProjectsViewModel(private val c: AppContainer) : ViewModel() {
     val projects: StateFlow<List<Project>> = c.projectRepository.observeProjects()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    /** One row per project for the Projects room: sources with their connection mark, unanswered count. */
+    val rows: StateFlow<List<com.asoc.ping.ui.rooms.ProjectRow>> = kotlinx.coroutines.flow.combine(
+        c.projectRepository.observeProjects(),
+        c.projectRepository.observeAllSources(),
+        c.database.sourceHealthDao().observeAll(),
+        c.signalRepository.observeAll(),
+    ) { projects, sources, health, signals -> com.asoc.ping.ui.rooms.ProjectRows.build(projects, sources, health, signals) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     fun create(name: String, onCreated: (String) -> Unit) {
         if (name.isBlank()) return
         viewModelScope.launch {

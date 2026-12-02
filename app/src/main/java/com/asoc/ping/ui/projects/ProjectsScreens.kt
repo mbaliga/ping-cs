@@ -44,39 +44,6 @@ import com.asoc.ping.ui.components.InfoText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProjectsScreen(vm: ProjectsViewModel, onBack: () -> Unit, onOpen: (String) -> Unit) {
-    val projects by vm.projects.collectAsState()
-    var creating by remember { mutableStateOf(false) }
-    Scaffold(
-        topBar = { TopAppBar(title = { Text("Projects") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) },
-        floatingActionButton = { FloatingActionButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, "New project") } },
-    ) { padding ->
-        LazyColumn(Modifier.padding(padding), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (projects.isEmpty()) item { InfoText("No projects yet. Next: tap + to create one for your app.") }
-            item { InfoText("A project groups the Play app, GitHub repo and support-mail filter of one product. Credentials are shared; sources are per project.") }
-            items(projects, key = { it.id }) { p ->
-                OutlinedCard(Modifier.fillMaxWidth().clickable { onOpen(p.id) }) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(p.name, style = MaterialTheme.typography.titleMedium)
-                        Text(p.externalId, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-        }
-    }
-    if (creating) {
-        var name by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { creating = false }, title = { Text("New project") },
-            text = { OutlinedTextField(name, { name = it }, label = { Text("Name, e.g. Fotoz") }, singleLine = true) },
-            confirmButton = { Button(onClick = { creating = false; vm.create(name, onOpen) }, enabled = name.isNotBlank()) { Text("Create") } },
-            dismissButton = { TextButton(onClick = { creating = false }) { Text("Cancel") } },
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 fun ProjectDetailScreen(vm: ProjectDetailViewModel, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val project by vm.project.collectAsState()
