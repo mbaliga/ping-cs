@@ -141,7 +141,6 @@ object CsWidgets {
                 val views = WidgetRenderer.views(
                     app, id, kind,
                     { size -> if (snapshot == null) faces.error(kind, size) else faces.face(kind, size, snapshot) },
-                    mgr.getAppWidgetOptions(id),
                 )
                 runCatching { mgr.updateAppWidget(id, views) }
             }

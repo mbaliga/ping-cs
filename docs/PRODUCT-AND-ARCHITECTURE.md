@@ -10,7 +10,7 @@ new incident id or shuffles assignments.
 
 - **Package**: `com.asoc.ping`
 - **Version**: 0.1.0 · minSdk 26 · targetSdk 34
-- **UI**: Jetpack Compose, Material 3, Navigation Compose
+- **UI**: Jetpack Compose on the Hyle design system (`com.asystemofcells:hyle`: colour system, Hyle Grotesk, cells), Material 3 as plumbing, Navigation Compose
 - **Storage**: Room (SQLite), `EncryptedSharedPreferences` for credentials
 - **Background**: WorkManager
 - **Network**: OkHttp

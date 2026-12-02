@@ -4,8 +4,6 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
-import android.os.Build
-import android.os.Bundle
 
 /**
  * Shared behaviour of csapp's six App Widget providers. They are exported (launchers must bind them)
@@ -17,10 +15,7 @@ abstract class CsWidgetProvider(private val kind: WidgetKind) : AppWidgetProvide
         CsWidgets.updateAsync(this, context, mapOf(kind to appWidgetIds))
     }
 
-    override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) {
-        // API 31+ hosts pick from the size-mapped RemoteViews themselves; older ones need a redraw.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) CsWidgets.updateAsync(this, context, mapOf(kind to intArrayOf(appWidgetId)))
-    }
+    // No onAppWidgetOptionsChanged: on API 31+ (Ping's floor) the launcher picks from the size-mapped RemoteViews itself.
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {

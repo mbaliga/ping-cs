@@ -30,5 +30,18 @@ includeBuild("shared-libraries") {
     }
 }
 
+// Hyle (mbaliga/Hyle-Design-System) is the design system: tokens, the colour system and the
+// Compose cells. Pinned as a submodule at ./hyle-design-system and composited in. Only
+// `com.asystemofcells:hyle` is substituted: Hyle's build also carries a `:crash-recovery`
+// tombstone with the same coordinate as the real module above, and an explicit substitution
+// list keeps that tombstone out (shared-libraries' substitution wins).
+// Update the pin with:
+//   git -C hyle-design-system fetch && git -C hyle-design-system checkout <sha> && git add hyle-design-system
+includeBuild("hyle-design-system") {
+    dependencySubstitution {
+        substitute(module("com.asystemofcells:hyle")).using(project(":hyle"))
+    }
+}
+
 rootProject.name = "csapp"
 include(":app")

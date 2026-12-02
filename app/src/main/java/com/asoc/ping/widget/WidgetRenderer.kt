@@ -1,11 +1,8 @@
 package com.asoc.ping.widget
 
 import android.app.PendingIntent
-import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
-import android.os.Build
-import android.os.Bundle
 import android.text.BidiFormatter
 import android.util.SizeF
 import android.view.View
@@ -56,28 +53,14 @@ object WidgetRenderer {
         if (sk.footer) add(R.id.w_footer)
     }
 
-    fun views(context: Context, appWidgetId: Int, kind: WidgetKind, faceFor: (WidgetSize) -> WidgetFace, options: Bundle?): RemoteViews {
+    /** Size-mapped RemoteViews: the launcher picks the layout per size itself (API 31+, Ping's floor). */
+    fun views(context: Context, appWidgetId: Int, kind: WidgetKind, faceFor: (WidgetSize) -> WidgetFace): RemoteViews {
         val fontScale = context.resources.configuration.fontScale
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val map = kind.breakpoints(fontScale).associate { bp ->
-                SizeF(bp.widthDp, bp.heightDp) to bind(context, appWidgetId, bp.size, faceFor(bp.size))
-            }
-            return RemoteViews(map)
+        val map = kind.breakpoints(fontScale).associate { bp ->
+            SizeF(bp.widthDp, bp.heightDp) to bind(context, appWidgetId, bp.size, faceFor(bp.size))
         }
-        val size = legacySize(kind, options, fontScale)
-        return bind(context, appWidgetId, size, faceFor(size))
+        return RemoteViews(map)
     }
-
-    /**
-     * Pre-31 hosts report min/max width and height. The portrait size (minWidth x maxHeight) is used
-     * whatever the app's own orientation is right now (see [WidgetKind.legacySizeFor]).
-     */
-    internal fun legacySize(kind: WidgetKind, options: Bundle?, fontScale: Float): WidgetSize =
-        kind.legacySizeFor(
-            options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0,
-            options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) ?: 0,
-            fontScale,
-        )
 
     internal fun bind(context: Context, appWidgetId: Int, size: WidgetSize, face: WidgetFace): RemoteViews {
         val sk = face.skeleton
