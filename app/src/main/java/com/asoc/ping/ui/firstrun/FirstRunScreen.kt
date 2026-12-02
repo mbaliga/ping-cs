@@ -40,10 +40,9 @@ fun FirstRunScreen(vm: FirstRunViewModel, onDone: () -> Unit) {
     val s by vm.ui.collectAsState()
     val stepNo = s.step.ordinal + 1
     Scaffold(topBar = {
-        TopAppBar(
-            title = { Text("Set up Ping · step $stepNo of 4") },
-            actions = { TextButton(onClick = { vm.finish(); onDone() }) { Text("Skip setup") } },
-        )
+        com.asoc.ping.ui.components.HyleTopBar("Set up Ping · step $stepNo of 4", onBack = null) {
+            com.asystemofcells.hyle.cells.HyleButton("Skip setup", onClick = { vm.finish(); onDone() }, secondary = true)
+        }
     }) { padding ->
         Column(
             Modifier.padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
@@ -66,9 +65,9 @@ private fun ProjectStep(vm: FirstRunViewModel) {
     var pkg by remember { mutableStateOf("") }
     Text("Create your first project", style = MaterialTheme.typography.titleLarge)
     InfoText("A project is one of your apps. Its GitHub issues, support mail and Play reviews are grouped together.")
-    OutlinedTextField(name, { name = it }, label = { Text("App name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(pkg, { pkg = it }, label = { Text("Play package name (optional, e.g. com.example.app)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-    Button(onClick = { vm.createProject(name, pkg) }, enabled = name.isNotBlank()) { Text("Next: connect GitHub") }
+    com.asystemofcells.hyle.cells.HyleField(name, { name = it }, label = "App name", singleLine = true, modifier = Modifier.fillMaxWidth())
+    com.asystemofcells.hyle.cells.HyleField(pkg, { pkg = it }, label = "Play package name (optional, e.g. com.example.app)", singleLine = true, modifier = Modifier.fillMaxWidth())
+    com.asystemofcells.hyle.cells.HyleButton("Next: connect GitHub", onClick = { vm.createProject(name, pkg) }, enabled = name.isNotBlank())
 }
 
 @Composable
@@ -81,20 +80,20 @@ private fun GithubStep(vm: FirstRunViewModel, s: FirstRunUi) {
             "The token is stored encrypted on this phone and sent only to GitHub.",
     )
     if (!s.githubConnected) {
-        OutlinedTextField(token, { token = it }, label = { Text("GitHub token") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+        com.asystemofcells.hyle.cells.HyleField(token, { token = it }, label = "GitHub token", singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { vm.connectGithub(token) }, enabled = token.isNotBlank() && !s.busy) { Text("Check token") }
-            TextButton(onClick = vm::skipGithub) { Text("Skip for now") }
+            com.asystemofcells.hyle.cells.HyleButton("Check token", onClick = { vm.connectGithub(token) }, enabled = token.isNotBlank() && !s.busy)
+            com.asystemofcells.hyle.cells.HyleButton("Skip for now", onClick = vm::skipGithub, secondary = true)
         }
         if (s.busy) CircularProgressIndicator()
     } else {
         Text("✓ Token accepted. Choose the repo for this project:", style = MaterialTheme.typography.bodyMedium)
         s.repos.forEach { r ->
-            OutlinedCard(Modifier.fillMaxWidth().clickable { vm.chooseRepo(r.fullName) }) {
-                Text("${r.fullName}${if (r.isPrivate) "  · private" else "  · public"}", Modifier.padding(12.dp))
+            com.asystemofcells.hyle.cells.HyleCard(onClick = { vm.chooseRepo(r.fullName) }) {
+                Text("${r.fullName}${if (r.isPrivate) "  · private" else "  · public"}")
             }
         }
-        TextButton(onClick = vm::skipGithub) { Text("Skip for now") }
+        com.asystemofcells.hyle.cells.HyleButton("Skip for now", onClick = vm::skipGithub, secondary = true)
     }
 }
 
@@ -107,14 +106,15 @@ private fun MailStep(vm: FirstRunViewModel) {
     var filter by remember { mutableStateOf("") }
     Text("Add your support mailbox", style = MaterialTheme.typography.titleLarge)
     InfoText("Ping reads mail over IMAP with an app password (not your normal password). It never sends mail. Gmail sign-in can be added later in Settings; it is optional.")
-    OutlinedTextField(host, { host = it }, label = { Text("IMAP server, e.g. imap.example.com") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(port, { port = it }, label = { Text("Port") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(user, { user = it }, label = { Text("Username") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(pass, { pass = it }, label = { Text("App password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(filter, { filter = it }, label = { Text("Route to this project when… (optional)") }, supportingText = { Text("e.g. subject contains \"[MyApp]\". Unmatched mail goes to the Inbox project.") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    com.asystemofcells.hyle.cells.HyleField(host, { host = it }, label = "IMAP server, e.g. imap.example.com", singleLine = true, modifier = Modifier.fillMaxWidth())
+    com.asystemofcells.hyle.cells.HyleField(port, { port = it }, label = "Port", singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+    com.asystemofcells.hyle.cells.HyleField(user, { user = it }, label = "Username", singleLine = true, modifier = Modifier.fillMaxWidth())
+    com.asystemofcells.hyle.cells.HyleField(pass, { pass = it }, label = "App password", singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+    com.asystemofcells.hyle.cells.HyleField(filter, { filter = it }, label = "Route to this project when… (optional)", placeholder = "subject contains \"[MyApp]\"", singleLine = true, modifier = Modifier.fillMaxWidth())
+    InfoText("Unmatched mail goes to the Inbox project.")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { vm.addMailbox(host, port.toIntOrNull() ?: 993, user, pass, filter) }, enabled = host.isNotBlank() && user.isNotBlank()) { Text("Add mailbox") }
-        TextButton(onClick = vm::skipMail) { Text("Skip for now") }
+        com.asystemofcells.hyle.cells.HyleButton("Add mailbox", onClick = { vm.addMailbox(host, port.toIntOrNull() ?: 993, user, pass, filter) }, enabled = host.isNotBlank() && user.isNotBlank())
+        com.asystemofcells.hyle.cells.HyleButton("Skip for now", onClick = vm::skipMail, secondary = true)
     }
 }
 
@@ -125,14 +125,14 @@ private fun SyncStep(vm: FirstRunViewModel, s: FirstRunUi, onDone: () -> Unit) {
         s.busy -> { CircularProgressIndicator(); Text("Syncing your sources…") }
         s.syncSummary == null -> {
             InfoText("Ping will now fetch issues and mail. After this it syncs in the background.")
-            Button(onClick = vm::runFirstSync) { Text("Sync now") }
-            OutlinedButton(onClick = { vm.finish(); onDone() }) { Text("Finish without syncing") }
+            com.asystemofcells.hyle.cells.HyleButton("Sync now", onClick = vm::runFirstSync)
+            com.asystemofcells.hyle.cells.HyleButton("Finish without syncing", onClick = { vm.finish(); onDone() }, secondary = true)
         }
         else -> {
             Text(s.syncSummary, style = MaterialTheme.typography.bodyMedium)
             val now = System.currentTimeMillis()
             s.health.map { HealthFormat.row(it, now) }.forEach { r ->
-                OutlinedCard(Modifier.fillMaxWidth()) {
+                com.asystemofcells.hyle.cells.HyleCard {
                     Column(Modifier.padding(12.dp)) {
                         Text(r.sourceKey, style = MaterialTheme.typography.titleSmall)
                         Text("${r.glyph} ${r.state} · ${r.lastSuccess}", style = MaterialTheme.typography.bodySmall)
@@ -140,8 +140,8 @@ private fun SyncStep(vm: FirstRunViewModel, s: FirstRunUi, onDone: () -> Unit) {
                     }
                 }
             }
-            Button(onClick = { vm.finish(); onDone() }) { Text("Open Ping") }
-            OutlinedButton(onClick = vm::runFirstSync) { Text("Sync again") }
+            com.asystemofcells.hyle.cells.HyleButton("Open Ping", onClick = { vm.finish(); onDone() })
+            com.asystemofcells.hyle.cells.HyleButton("Sync again", onClick = vm::runFirstSync, secondary = true)
         }
     }
 }

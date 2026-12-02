@@ -41,6 +41,8 @@ data class ReplyUiState(
     val pending: Outbound? = null,
     val sentUrl: String? = null,
     val checking: Boolean = false,
+    /** True until the first public send is confirmed: the review sheet then shows the note in full. */
+    val firstPublicSend: Boolean = false,
 ) {
     val channel: ReplyChannel get() = signal?.let(ReplyChannels::of) ?: ReplyChannel.NONE
     val length get() = draftText.length
@@ -61,7 +63,7 @@ data class ReplyUiState(
  */
 class ReplyViewModel(private val sourceKey: String, private val c: AppContainer) : ViewModel() {
     private val sender = ReplySender(c.playReviewRepository, c.gitHubReplyRepository)
-    private val _ui = MutableStateFlow(ReplyUiState(aiConfigured = c.suggestionService.isConfigured))
+    private val _ui = MutableStateFlow(ReplyUiState(aiConfigured = c.suggestionService.isConfigured, firstPublicSend = !c.settingsStore.seenPublicNote))
     val uiState: StateFlow<ReplyUiState> = _ui.asStateFlow()
 
     init {
@@ -75,7 +77,9 @@ class ReplyViewModel(private val sourceKey: String, private val c: AppContainer)
         viewModelScope.launch { sender.pending.collect { p -> _ui.update { it.copy(pending = p) } } }
     }
 
-    fun updateDraft(text: String) {
+    fun updateDraft(input: String) {
+        // Play's limit is a wall: the text cannot grow past it (04-ROOMS-UX §4).
+        val text = if (_ui.value.channel == ReplyChannel.PLAY) input.take(PlayReviewRepository.MAX_REPLY_CHARS) else input
         _ui.update { it.copy(draftText = text, sendState = SendState.Idle) }
         viewModelScope.launch { c.signalRepository.updateReplyDraft(sourceKey, text) }
     }
@@ -129,6 +133,8 @@ class ReplyViewModel(private val sourceKey: String, private val c: AppContainer)
 
     /** Step 2: called only from the confirm dialog's button. Sends exactly the text the dialog showed. */
     fun confirmAndSend() {
+        c.settingsStore.seenPublicNote = true
+        _ui.update { it.copy(firstPublicSend = false) }
         viewModelScope.launch {
             _ui.update { it.copy(sendState = SendState.Sending) }
             when (val r = sender.confirmAndSend()) {

@@ -70,4 +70,6 @@ desktop-mode display with a hardware keyboard (for example the RedMagic with an 
 | R4 | Overview | Pinch two fingers together on the Inbox; also tap "− Overview" | Pulse opens; Back returns | ☐ |
 | R5 | Restore | Open Replies → Sent; rotate; then background the app and kill it from Developer options | Still on Replies → Sent | ☐ |
 | R6 | TalkBack | Turn on TalkBack; use the custom actions menu on any room | "Go to <room>" for every other room and "Overview of the week" on the Inbox | ☐ |
+| R8 | Hold to send | Reply to a test review/issue → Review & send → tap Send briefly, then hold it | A tap or short press sends nothing; holding ~0.6 s closes the ring, the phone confirms with a haptic, and it is sent once | ☐ |
+| R9 | First public send | First ever send | The sheet shows the full "who can see this" note; later sends show it behind ⓘ | ☐ |
 | R7 | 200 % font | Display size and font to max | Every room readable; compass words fit or truncate cleanly | ☐ |

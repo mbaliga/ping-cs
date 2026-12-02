@@ -57,7 +57,7 @@ fun ProjectDetailScreen(vm: ProjectDetailViewModel, onBack: () -> Unit) {
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(IssuesManifestExporter.MIME_TYPE)) { it?.let(vm::exportTo) }
     val backfillLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let { u -> vm.backfill(ctx, u, month) } }
 
-    Scaffold(topBar = { TopAppBar(title = { Text(project?.name ?: "Project") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }) }) { padding ->
+    Scaffold(topBar = { com.asoc.ping.ui.components.HyleTopBar(project?.name ?: "Project", onBack = onBack) }) { padding ->
         LazyColumn(Modifier.padding(padding), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Text("Sources", style = MaterialTheme.typography.titleMedium)
@@ -65,37 +65,37 @@ fun ProjectDetailScreen(vm: ProjectDetailViewModel, onBack: () -> Unit) {
             }
             if (sources.isEmpty()) item { InfoText("No sources yet. Next: add a GitHub repo (owner/name), a Play package, or a mail filter below.") }
             items(sources, key = { it.id }) { s ->
-                OutlinedCard(Modifier.fillMaxWidth()) {
+                com.asystemofcells.hyle.cells.HyleCard {
                     Row(Modifier.padding(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
                             Text(when (s.kind) { SourceKind.GITHUB_REPO -> "◉ GitHub repo"; SourceKind.PLAY_PACKAGE -> "★ Play package"; SourceKind.MAILBOX_FILTER -> "✉ Mail filter" }, style = MaterialTheme.typography.labelMedium)
                             Text(s.value, style = MaterialTheme.typography.bodyMedium)
                         }
-                        Switch(checked = s.enabled, onCheckedChange = { vm.toggle(s) })
-                        TextButton(onClick = { vm.remove(s) }) { Text("Remove") }
+                        com.asystemofcells.hyle.cells.HyleSwitch(checked = s.enabled, onCheckedChange = { vm.toggle(s) })
+                        com.asystemofcells.hyle.cells.HyleButton("Remove", onClick = { vm.remove(s) }, secondary = true)
                     }
                 }
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(kind == SourceKind.GITHUB_REPO, { kind = SourceKind.GITHUB_REPO }, { Text("◉ GitHub") })
-                        FilterChip(kind == SourceKind.PLAY_PACKAGE, { kind = SourceKind.PLAY_PACKAGE }, { Text("★ Play") })
-                        FilterChip(kind == SourceKind.MAILBOX_FILTER, { kind = SourceKind.MAILBOX_FILTER }, { Text("✉ Mail") })
+                        com.asystemofcells.hyle.cells.HyleChip(selected = kind == SourceKind.GITHUB_REPO, onClick = { kind = SourceKind.GITHUB_REPO }, label = "◉ GitHub")
+                        com.asystemofcells.hyle.cells.HyleChip(selected = kind == SourceKind.PLAY_PACKAGE, onClick = { kind = SourceKind.PLAY_PACKAGE }, label = "★ Play")
+                        com.asystemofcells.hyle.cells.HyleChip(selected = kind == SourceKind.MAILBOX_FILTER, onClick = { kind = SourceKind.MAILBOX_FILTER }, label = "✉ Mail")
                     }
-                    OutlinedTextField(
+                    com.asystemofcells.hyle.cells.HyleField(
                         value, { value = it }, singleLine = kind != SourceKind.MAILBOX_FILTER, modifier = Modifier.fillMaxWidth(),
-                        label = { Text(when (kind) { SourceKind.GITHUB_REPO -> "owner/repo"; SourceKind.PLAY_PACKAGE -> "com.example.app"; SourceKind.MAILBOX_FILTER -> "Mail filter" }) },
+                        label = when (kind) { SourceKind.GITHUB_REPO -> "owner/repo"; SourceKind.PLAY_PACKAGE -> "com.example.app"; SourceKind.MAILBOX_FILTER -> "Mail filter" },
                     )
                     if (kind == SourceKind.MAILBOX_FILTER) InfoText("e.g. subject contains \"[Fotoz]\" OR to:fotoz@example.com — also from:, body contains. Unmatched mail goes to Inbox.")
-                    Button(onClick = { vm.addSource(kind, value); value = "" }, enabled = value.isNotBlank()) { Text("Add source") }
+                    com.asystemofcells.hyle.cells.HyleButton("Add source", onClick = { vm.addSource(kind, value); value = "" }, enabled = value.isNotBlank())
                 }
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("AI", style = MaterialTheme.typography.titleMedium)
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Switch(checked = auto, onCheckedChange = { auto = it; vm.setAutoTriage(it) })
+                        com.asystemofcells.hyle.cells.HyleSwitch(checked = auto, onCheckedChange = { auto = it; vm.setAutoTriage(it) })
                         Text("Suggest triage after each sync")
                     }
                     InfoText("Only writes pending suggestions for you to accept. Nothing changes without your tap.")
@@ -104,8 +104,8 @@ fun ProjectDetailScreen(vm: ProjectDetailViewModel, onBack: () -> Unit) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Play history", style = MaterialTheme.typography.titleMedium)
-                    OutlinedTextField(month, { month = it }, label = { Text("Report month (YYYY-MM)") }, singleLine = true)
-                    OutlinedButton(onClick = { backfillLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "application/vnd.ms-excel", "*/*")) }) { Text("Import monthly review CSV…") }
+                    com.asystemofcells.hyle.cells.HyleField(month, { month = it }, label = "Report month (YYYY-MM)", singleLine = true)
+                    com.asystemofcells.hyle.cells.HyleButton("Import monthly review CSV…", onClick = { backfillLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "application/vnd.ms-excel", "*/*")) }, secondary = true)
                     InfoText("Play only exposes about a week of reviews through its API. Download a monthly review report from Play Console and import it here.")
                 }
             }
@@ -113,15 +113,15 @@ fun ProjectDetailScreen(vm: ProjectDetailViewModel, onBack: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Export", style = MaterialTheme.typography.titleMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { exportLauncher.launch(IssuesManifestExporter.SUGGESTED_FILE_NAME) }) { Text("Save file…") }
-                        OutlinedButton(onClick = { vm.share(ctx) }) { Text("Share to Fonebrew") }
+                        com.asystemofcells.hyle.cells.HyleButton("Save file…", onClick = { exportLauncher.launch(IssuesManifestExporter.SUGGESTED_FILE_NAME) })
+                        com.asystemofcells.hyle.cells.HyleButton("Share to Fonebrew", onClick = { vm.share(ctx) }, secondary = true)
                     }
                     InfoText("Writes issues-manifest.v1.json for ${project?.externalId ?: "this project"}. Nothing is exported unless you tap. Unchanged data exports identical bytes.")
-                    OutlinedButton(onClick = { vm.syncNow() }) { Text("Sync all now") }
+                    com.asystemofcells.hyle.cells.HyleButton("Sync all now", onClick = { vm.syncNow() }, secondary = true)
                 }
             }
             status?.let { item { Text(it, style = MaterialTheme.typography.bodyMedium) } }
-            item { TextButton(onClick = { vm.archive(onBack) }) { Text("Archive project") } }
+            item { com.asystemofcells.hyle.cells.HyleButton("Archive project", onClick = { vm.archive(onBack) }, secondary = true) }
         }
     }
 }

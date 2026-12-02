@@ -33,46 +33,44 @@ import com.asoc.ping.ui.reply.visibilityLine
 @Composable
 fun CreateIssueScreen(vm: CreateIssueViewModel, onBack: () -> Unit) {
     val s by vm.ui.collectAsState()
-    Scaffold(topBar = {
-        TopAppBar(title = { Text("Create GitHub issue") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } })
-    }) { padding ->
+    val c = com.asystemofcells.hyle.theme.LocalHyleColors.current
+    Scaffold(topBar = { com.asoc.ping.ui.components.HyleTopBar("Create GitHub issue", onBack = onBack) }) { padding ->
         Column(Modifier.padding(padding).padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
-                !s.loaded -> Text("Loading…")
-                s.incident == null -> Text("This incident no longer exists.")
+                !s.loaded -> Text("Loading…", color = c.textMid)
+                s.incident == null -> Text("This incident no longer exists.", color = c.textMid)
                 s.repos.isEmpty() -> InfoText("This project has no GitHub repo yet. Next: open the project and add one as owner/name, then come back.")
                 else -> {
-                    Text("Destination repo", style = MaterialTheme.typography.titleMedium)
-                    s.repos.forEach { r -> FilterChip(selected = r == s.repo, onClick = { vm.setRepo(r) }, label = { Text(r) }) }
-                    OutlinedTextField(s.title, vm::setTitle, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(s.body, vm::setBody, label = { Text("Description") }, minLines = 6, modifier = Modifier.fillMaxWidth())
+                    Text("Destination repo", style = MaterialTheme.typography.titleMedium, color = c.textHigh)
+                    s.repos.forEach { r -> com.asystemofcells.hyle.cells.HyleChip(selected = r == s.repo, onClick = { vm.setRepo(r) }, label = r) }
+                    com.asystemofcells.hyle.cells.HyleField(s.title, vm::setTitle, label = "Title", modifier = Modifier.fillMaxWidth())
+                    com.asystemofcells.hyle.cells.HyleField(s.body, vm::setBody, label = "Description", singleLine = false, modifier = Modifier.fillMaxWidth())
                     InfoText("Review and mail text is not copied in. Add only what you want others to see.")
-                    Button(onClick = vm::requestCreate, enabled = s.title.isNotBlank() && !s.checking && !s.sending) {
-                        Text(if (s.checking) "Checking the repo…" else "Review & create…")
-                    }
+                    com.asystemofcells.hyle.cells.HyleButton(
+                        if (s.checking) "Checking the repo…" else "Review & create…",
+                        onClick = vm::requestCreate, enabled = s.title.isNotBlank() && !s.checking && !s.sending,
+                    )
                     when (val o = s.outcome) {
-                        is SendOutcome.Sent -> Column { Text("✓ Created.", style = MaterialTheme.typography.titleMedium); o.url?.let { Text(it, style = MaterialTheme.typography.bodySmall) } }
+                        is SendOutcome.Sent -> Column { Text("✓ Created.", style = MaterialTheme.typography.titleMedium, color = c.textHigh); o.url?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.textMid) } }
                         is SendOutcome.Failed -> Text("✕ Not created: ${o.message} Needs your attention. Review and confirm again to retry.", color = MaterialTheme.colorScheme.error)
-                        null -> if (s.sending) Text("Creating…")
+                        null -> if (s.sending) Text("Creating…", color = c.textMid)
                     }
                 }
             }
         }
     }
     s.pending?.let { o ->
-        AlertDialog(
-            onDismissRequest = vm::cancel,
-            title = { Text("Create this issue?") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Goes to: ${o.destination}", style = MaterialTheme.typography.labelLarge)
-                    Text("Exact text that will be posted:", style = MaterialTheme.typography.labelLarge)
-                    Text("“${o.exactText}”")
-                    InfoText(visibilityLine(o))
-                }
-            },
-            confirmButton = { Button(onClick = vm::confirmAndCreate) { Text("Create on GitHub") } },
-            dismissButton = { TextButton(onClick = vm::cancel) { Text("Cancel") } },
+        com.asoc.ping.ui.components.ReviewSheet(
+            title = "Create this issue?",
+            destination = o.destination,
+            exactText = o.exactText,
+            counter = null,
+            visibility = visibilityLine(o),
+            firstTime = true,
+            confirmLabel = "Hold to create on GitHub",
+            effect = "Create GitHub issue",
+            onConfirm = vm::confirmAndCreate,
+            onCancel = vm::cancel,
         )
     }
 }

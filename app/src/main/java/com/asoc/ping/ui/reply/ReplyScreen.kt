@@ -55,17 +55,17 @@ fun ReplyScreen(viewModel: ReplyViewModel, onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(when (state.channel) { com.asoc.ping.domain.model.ReplyChannel.PLAY -> if (editing) "Edit reply" else "Reply to review"; com.asoc.ping.domain.model.ReplyChannel.GITHUB_COMMENT -> "Comment on issue"; com.asoc.ping.domain.model.ReplyChannel.EMAIL_HANDOFF -> "Reply by email"; else -> "Reply" }) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
+            com.asoc.ping.ui.components.HyleTopBar(
+                when (state.channel) { com.asoc.ping.domain.model.ReplyChannel.PLAY -> if (editing) "Edit reply" else "Reply to review"; com.asoc.ping.domain.model.ReplyChannel.GITHUB_COMMENT -> "Comment on issue"; com.asoc.ping.domain.model.ReplyChannel.EMAIL_HANDOFF -> "Reply by email"; else -> "Reply" },
+                onBack = onBack,
             )
         },
     ) { padding ->
         Column(Modifier.padding(padding).padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val signal = state.signal
             if (signal == null) { Text("Loading…"); return@Column }
-            OutlinedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            com.asystemofcells.hyle.cells.HyleCard {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(com.asoc.ping.domain.model.ReplyChannels.origin(signal), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("${state.channel.glyph} ${state.channel.label}", style = MaterialTheme.typography.labelMedium)
                     if (signal.type == com.asoc.ping.domain.model.SignalType.PLAY_REVIEW) Text("★ ${signal.rating ?: "?"}/5 · ${signal.authorName ?: "Anonymous"}", style = MaterialTheme.typography.labelLarge)
@@ -79,44 +79,49 @@ fun ReplyScreen(viewModel: ReplyViewModel, onBack: () -> Unit) {
             }
 
             if (state.aiConfigured) {
-                OutlinedButton(onClick = viewModel::requestAiDraft, enabled = !state.aiBusy) { Text(if (state.aiBusy) "Drafting…" else "Draft with AI") }
+                com.asystemofcells.hyle.cells.HyleButton(if (state.aiBusy) "Drafting…" else "Draft with AI", onClick = viewModel::requestAiDraft, enabled = !state.aiBusy, secondary = true)
             } else InfoText("AI drafting is off. Set a model in Settings to enable it; you can always write the reply yourself.")
             state.aiError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             state.aiDraft?.let { d ->
                 val text = runCatching { Json.parseToJsonElement(d.payloadJson).jsonObject["text"]?.jsonPrimitive?.content }.getOrNull().orEmpty()
-                OutlinedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                com.asystemofcells.hyle.cells.HyleCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Suggested draft", style = MaterialTheme.typography.labelLarge)
                         Text(text)
                         ProvenanceBadge(Provenance.parse(d.provenance), d.model)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = viewModel::useAiDraft) { Text("Use draft") }
-                            OutlinedButton(onClick = viewModel::dismissAiDraft) { Text("Dismiss") }
+                            com.asystemofcells.hyle.cells.HyleButton("Use draft", onClick = viewModel::useAiDraft)
+                            com.asystemofcells.hyle.cells.HyleButton("Dismiss", onClick = viewModel::dismissAiDraft, secondary = true)
                         }
                         InfoText("Using a draft only fills the box below. Nothing is sent until you confirm.")
                     }
                 }
             }
 
-            OutlinedTextField(
+            com.asystemofcells.hyle.cells.HyleField(
                 value = state.draftText, onValueChange = viewModel::updateDraft,
-                label = { Text("Your reply") }, minLines = 4, isError = state.overLimit, modifier = Modifier.fillMaxWidth(),
-                supportingText = { Text("${state.length}/$max" + if (state.overLimit) " — too long for Play" else "") },
+                label = "Your reply", singleLine = false, modifier = Modifier.fillMaxWidth(),
             )
+            // Play's 350 is a wall the text cannot cross (the view model truncates), so the counter only says where you are.
+            if (state.channel == com.asoc.ping.domain.model.ReplyChannel.PLAY) {
+                Text("${state.length}/$max" + if (state.length >= max) " · at Google Play's limit" else "", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             when (state.channel) {
                 com.asoc.ping.domain.model.ReplyChannel.PLAY, com.asoc.ping.domain.model.ReplyChannel.GITHUB_COMMENT -> {
-                    Button(onClick = viewModel::requestSend, enabled = state.draftText.isNotBlank() && !state.overLimit && state.sendState != SendState.Sending && !state.checking) {
-                        Text(if (state.checking) "Checking the repo…" else if (editing) "Review changes…" else "Review & send…")
-                    }
+                    com.asystemofcells.hyle.cells.HyleButton(
+                        if (state.checking) "Checking the repo…" else if (editing) "Review changes…" else "Review & send…",
+                        onClick = viewModel::requestSend,
+                        enabled = state.draftText.isNotBlank() && !state.overLimit && state.sendState != SendState.Sending && !state.checking,
+                    )
                     InfoText("You'll see the exact text and where it goes, and confirm, before anything is sent. A failed send is never retried on its own.")
                 }
                 com.asoc.ping.domain.model.ReplyChannel.EMAIL_HANDOFF -> {
-                    Button(onClick = {
+                    com.asystemofcells.hyle.cells.HyleButton("Open in mail app", onClick = {
                         viewModel.handoffToMail()?.let { d ->
                             val i = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse(d.mailtoUri))
                             runCatching { context.startActivity(android.content.Intent.createChooser(i, "Reply in mail app")) }
                         }
-                    }, enabled = state.draftText.isNotBlank()) { Text("Open in mail app") }
+                    }, enabled = state.draftText.isNotBlank())
                     InfoText("Ping never sends email. This opens your mail app with the recipient, subject, thread reference and this text filled in; you send it there.")
                 }
                 com.asoc.ping.domain.model.ReplyChannel.NONE -> InfoText("This signal has no reply channel.")
@@ -143,31 +148,30 @@ fun ReplyScreen(viewModel: ReplyViewModel, onBack: () -> Unit) {
     }
 
     state.pending?.let { o ->
-        AlertDialog(
-            onDismissRequest = viewModel::cancelSend,
-            title = { Text(if (editing && o is PlayReply) "Replace your public reply?" else "Send this?") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val prev = state.previouslySent
-                    if (o is PlayReply && prev != null && prev != o.exactText) {
-                        val d = ReplyDiff.of(prev, o.exactText)
-                        Text("Changes", style = MaterialTheme.typography.labelLarge)
-                        Text(buildAnnotatedString {
-                            append(d.prefix)
-                            if (d.removed.isNotEmpty()) withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { append("[− ${d.removed}]") }
-                            if (d.added.isNotEmpty()) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("[+ ${d.added}]") }
-                            append(d.suffix)
-                        })
-                    }
-                    Text("Goes to: ${o.destination}", style = MaterialTheme.typography.labelLarge)
-                    Text("Exact text that will be posted:", style = MaterialTheme.typography.labelLarge)
-                    Text("“${o.exactText}”")
-                    InfoText(visibilityLine(o))
-                }
-            },
-            confirmButton = { Button(onClick = viewModel::confirmAndSend) { Text(if (o is PlayReply) "Send to Google Play" else "Post to GitHub") } },
-            dismissButton = { TextButton(onClick = viewModel::cancelSend) { Text("Cancel") } },
-        )
+        com.asoc.ping.ui.components.ReviewSheet(
+            title = if (editing && o is PlayReply) "Replace your public reply?" else "Review & send",
+            destination = o.destination,
+            exactText = o.exactText,
+            counter = if (o is PlayReply) "${o.exactText.length}/$max characters" else "${o.exactText.length} characters",
+            visibility = visibilityLine(o),
+            firstTime = state.firstPublicSend,
+            confirmLabel = if (o is PlayReply) "Hold to send to Google Play" else "Hold to post to GitHub",
+            effect = if (o is PlayReply) "Send reply to Google Play" else "Post comment to GitHub",
+            onConfirm = viewModel::confirmAndSend,
+            onCancel = viewModel::cancelSend,
+        ) {
+            val prev = state.previouslySent
+            if (o is PlayReply && prev != null && prev != o.exactText) {
+                val d = ReplyDiff.of(prev, o.exactText)
+                Text("Changes", style = MaterialTheme.typography.labelLarge)
+                Text(buildAnnotatedString {
+                    append(d.prefix)
+                    if (d.removed.isNotEmpty()) withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { append("[− ${d.removed}]") }
+                    if (d.added.isNotEmpty()) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("[+ ${d.added}]") }
+                    append(d.suffix)
+                })
+            }
+        }
     }
 }
 

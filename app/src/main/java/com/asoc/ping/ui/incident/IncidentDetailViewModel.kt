@@ -24,6 +24,7 @@ data class IncidentDetailUiState(
     val busy: Boolean = false,
     val message: String? = null,
     val isLoading: Boolean = true,
+    val projectName: String? = null,
 )
 
 class IncidentDetailViewModel(private val incidentId: String, private val c: AppContainer) : ViewModel() {
@@ -46,7 +47,8 @@ class IncidentDetailViewModel(private val incidentId: String, private val c: App
             val others = incident?.let { inc ->
                 c.incidentRepository.getForProject(inc.projectId).filter { it.id != incidentId && it.status != IncidentStatus.MERGED }
             }.orEmpty()
-            _ui.update { it.copy(incident = incident, signals = signals, others = others, aiConfigured = c.suggestionService.isConfigured, isLoading = false) }
+            val projectName = incident?.let { c.projectRepository.find(it.projectId)?.name }
+            _ui.update { it.copy(incident = incident, signals = signals.sortedBy { s -> s.createdAt }, others = others, aiConfigured = c.suggestionService.isConfigured, isLoading = false, projectName = projectName) }
         }
     }
 
