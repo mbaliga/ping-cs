@@ -43,45 +43,45 @@ class ProjectsViewModel(private val c: AppContainer) : ViewModel() {
     }
 }
 
-class ProjectDetailViewModel(private val projectId: String, private val c: AppContainer) : ViewModel() {
-    val project: StateFlow<Project?> = c.projectRepository.observeProjects().let { f ->
+class ProjectDetailViewModel(private val projectId: String, private val c: AppContainer) : ViewModel(), ProjectDetailActions {
+    override val project: StateFlow<Project?> = c.projectRepository.observeProjects().let { f ->
         kotlinx.coroutines.flow.flow { f.collect { l -> emit(l.firstOrNull { it.id == projectId }) } }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-    val sources: StateFlow<List<ProjectSource>> = c.projectRepository.observeSources(projectId)
+    override val sources: StateFlow<List<ProjectSource>> = c.projectRepository.observeSources(projectId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _status = MutableStateFlow<String?>(null)
-    val status: StateFlow<String?> = _status.asStateFlow()
+    override val status: StateFlow<String?> = _status.asStateFlow()
 
     // ---- releases (C4): typed by the user; drive {version}/{changelog} and "close with release"
-    val releases: StateFlow<List<com.asoc.ping.data.macros.Release>> = c.macroStore.releases
+    override val releases: StateFlow<List<com.asoc.ping.data.macros.Release>> = c.macroStore.releases
         .let { f -> kotlinx.coroutines.flow.flow { f.collect { m -> emit(m[projectId].orEmpty()) } } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     /** Open incidents of this project, for "which incidents does this release close?". */
-    val openIncidents: StateFlow<List<com.asoc.ping.domain.model.Incident>> = c.incidentRepository.observeAll()
+    override val openIncidents: StateFlow<List<com.asoc.ping.domain.model.Incident>> = c.incidentRepository.observeAll()
         .let { f -> kotlinx.coroutines.flow.flow { f.collect { l -> emit(l.filter { it.projectId == projectId && (it.status == com.asoc.ping.domain.model.IncidentStatus.OPEN || it.status == com.asoc.ping.domain.model.IncidentStatus.ACKNOWLEDGED) }) } } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val macros = c.macroStore.macros
+    override val macros = c.macroStore.macros
 
-    fun addRelease(version: String, notes: String) {
+    override fun addRelease(version: String, notes: String) {
         if (version.isBlank()) return
         c.macroStore.addRelease(projectId, version, notes); _status.value = "Release ${version.trim()} added"
     }
 
-    fun deleteRelease(version: String) = c.macroStore.deleteRelease(projectId, version)
+    override fun deleteRelease(version: String) { c.macroStore.deleteRelease(projectId, version) }
 
     /** Preview of "close with release": incidents to resolve and the drafts it would write. Changes nothing. */
-    suspend fun previewClose(release: com.asoc.ping.data.macros.Release, incidentIds: Set<String>, template: String): com.asoc.ping.data.macros.ClosePlan {
+    override suspend fun previewClose(release: com.asoc.ping.data.macros.Release, incidentIds: Set<String>, template: String): com.asoc.ping.data.macros.ClosePlan {
         val chosen = openIncidents.value.filter { it.id in incidentIds }
         val signals = c.signalRepository.getByIncidentIds(chosen.map { it.id }).values.flatten()
         return com.asoc.ping.data.macros.ReleaseClose.plan(chosen, signals, release, template, project.value?.name)
     }
 
     /** Resolves the chosen incidents and writes the drafts. Local only: nothing is sent. */
-    fun closeWithRelease(release: com.asoc.ping.data.macros.Release, incidentIds: Set<String>, template: String) {
+    override fun closeWithRelease(release: com.asoc.ping.data.macros.Release, incidentIds: Set<String>, template: String) {
         viewModelScope.launch {
             val plan = previewClose(release, incidentIds, template)
             plan.resolve.forEach { c.incidentRepository.updateStatus(it.id, com.asoc.ping.domain.model.IncidentStatus.RESOLVED) }
@@ -93,32 +93,34 @@ class ProjectDetailViewModel(private val projectId: String, private val c: AppCo
 
     // ---- Play quota (C4): read-only, per Play package source
     private val _quota = MutableStateFlow<Map<String, Pair<Int, Long?>>>(emptyMap())
-    val quota: StateFlow<Map<String, Pair<Int, Long?>>> = _quota.asStateFlow()
+    override val quota: StateFlow<Map<String, Pair<Int, Long?>>> = _quota.asStateFlow()
 
-    fun refreshQuota() = viewModelScope.launch {
-        val pkgs = c.projectRepository.sources(projectId).filter { it.kind == SourceKind.PLAY_PACKAGE }.map { it.value }
-        _quota.value = pkgs.associateWith { c.playReviewRepository.remainingReplies(it) }
+    override fun refreshQuota() {
+        viewModelScope.launch {
+            val pkgs = c.projectRepository.sources(projectId).filter { it.kind == SourceKind.PLAY_PACKAGE }.map { it.value }
+            _quota.value = pkgs.associateWith { c.playReviewRepository.remainingReplies(it) }
+        }
     }
 
-    fun addSource(kind: SourceKind, value: String) {
+    override fun addSource(kind: SourceKind, value: String) {
         val v = value.trim()
         if (v.isEmpty()) return
         if (kind == SourceKind.GITHUB_REPO && !Regex("^[\\w.-]+/[\\w.-]+$").matches(v)) { _status.value = "GitHub repo must look like owner/name"; return }
         viewModelScope.launch { c.projectRepository.addSource(projectId, kind, v); _status.value = null }
     }
 
-    fun toggle(s: ProjectSource) = viewModelScope.launch { c.projectRepository.setSourceEnabled(s, !s.enabled) }
-    fun remove(s: ProjectSource) = viewModelScope.launch { c.projectRepository.removeSource(s) }
+    override fun toggle(s: ProjectSource) { viewModelScope.launch { c.projectRepository.setSourceEnabled(s, !s.enabled) } }
+    override fun remove(s: ProjectSource) { viewModelScope.launch { c.projectRepository.removeSource(s) } }
     fun rename(name: String) = viewModelScope.launch { c.projectRepository.rename(projectId, name) }
-    fun archive(onDone: () -> Unit) = viewModelScope.launch { c.projectRepository.archive(projectId); onDone() }
+    override fun archive(onDone: () -> Unit) { viewModelScope.launch { c.projectRepository.archive(projectId); onDone() } }
 
-    fun autoTriage(): Boolean = projectId in c.settingsStore.autoTriageProjects
-    fun setAutoTriage(on: Boolean) {
+    override fun autoTriage(): Boolean = projectId in c.settingsStore.autoTriageProjects
+    override fun setAutoTriage(on: Boolean) {
         c.settingsStore.autoTriageProjects = if (on) c.settingsStore.autoTriageProjects + projectId else c.settingsStore.autoTriageProjects - projectId
     }
 
     /** Backfill a Play Console monthly CSV picked via SAF into this project. */
-    fun backfill(context: Context, uri: Uri, month: String) {
+    override fun backfill(context: Context, uri: Uri, month: String) {
         viewModelScope.launch {
             _status.value = "Importing…"
             _status.value = try {
@@ -138,7 +140,7 @@ class ProjectDetailViewModel(private val projectId: String, private val c: AppCo
         return c.issuesManifestExporter.render(incidents, signals, p.externalId, p.createdAt)
     }
 
-    fun exportTo(uri: Uri) {
+    override fun exportTo(uri: Uri) {
         val p = project.value ?: return
         viewModelScope.launch {
             _status.value = try {
@@ -151,7 +153,7 @@ class ProjectDetailViewModel(private val projectId: String, private val c: AppCo
     }
 
     /** Share-to-Fonebrew: writes the manifest to cache and hands it to the system share sheet. */
-    fun share(context: Context) {
+    override fun share(context: Context) {
         viewModelScope.launch {
             try {
                 val text = render() ?: return@launch
@@ -167,8 +169,10 @@ class ProjectDetailViewModel(private val projectId: String, private val c: AppCo
         }
     }
 
-    fun syncNow() = viewModelScope.launch {
-        _status.value = "Syncing…"
-        _status.value = try { c.pollCoordinator.syncAll().summary() } catch (e: Exception) { "Sync failed: ${e.message}" }
+    override fun syncNow() {
+        viewModelScope.launch {
+            _status.value = "Syncing…"
+            _status.value = try { c.pollCoordinator.syncAll().summary() } catch (e: Exception) { "Sync failed: ${e.message}" }
+        }
     }
 }

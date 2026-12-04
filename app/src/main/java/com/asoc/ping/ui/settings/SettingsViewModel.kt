@@ -34,14 +34,14 @@ data class SettingsUiState(
     val status: String? = null,
 )
 
-class SettingsViewModel(private val c: AppContainer) : ViewModel() {
+class SettingsViewModel(private val c: AppContainer) : ViewModel(), SettingsActions {
     private val _ui = MutableStateFlow(load())
-    val uiState: StateFlow<SettingsUiState> = _ui.asStateFlow()
+    override val uiState: StateFlow<SettingsUiState> = _ui.asStateFlow()
 
-    val mailboxes: StateFlow<List<MailboxEntity>> = c.database.projectDao().observeMailboxes()
+    override val mailboxes: StateFlow<List<MailboxEntity>> = c.database.projectDao().observeMailboxes()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val sourceHealth: StateFlow<List<com.asoc.ping.data.db.entities.SourceHealthEntity>> = c.database.sourceHealthDao().observeAll()
+    override val sourceHealth: StateFlow<List<com.asoc.ping.data.db.entities.SourceHealthEntity>> = c.database.sourceHealthDao().observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private fun load() = SettingsUiState(
@@ -59,40 +59,40 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
 
     private fun say(msg: String) = _ui.update { it.copy(status = msg) }
 
-    fun saveGithubToken(t: String) { c.credentialStore.putGithubToken(t.trim()); _ui.value = load().copy(status = "GitHub token saved (encrypted)") }
-    fun savePlayKey(json: String) {
+    override fun saveGithubToken(t: String) { c.credentialStore.putGithubToken(t.trim()); _ui.value = load().copy(status = "GitHub token saved (encrypted)") }
+    override fun savePlayKey(json: String) {
         try {
             c.playServiceAccountAuthForValidation().parseKey(json)
             c.credentialStore.putPlayServiceAccountKeyJson(json); _ui.value = load().copy(status = "Play key saved (encrypted)")
         } catch (e: Exception) { say("That doesn't look like a service-account key JSON") }
     }
-    fun clearCredentials() { c.credentialStore.clearAll(); _ui.value = load().copy(status = "All credentials cleared") }
+    override fun clearCredentials() { c.credentialStore.clearAll(); _ui.value = load().copy(status = "All credentials cleared") }
 
-    fun setNotifyNew(on: Boolean) {
+    override fun setNotifyNew(on: Boolean) {
         c.settingsStore.notifyNewSignals = on
         // Start from now: turning it on never floods you with everything already in the app.
         if (on) c.settingsStore.notifiedUpTo = System.currentTimeMillis()
         _ui.value = load().copy(status = if (on) "New-signal notifications on" else "New-signal notifications off")
     }
 
-    fun setGuidance(g: com.asoc.ping.ui.guidance.Guidance) = c.setGuidance(g)
+    override fun setGuidance(g: com.asoc.ping.ui.guidance.Guidance) { c.setGuidance(g) }
 
-    val haptics = c.haptics
-    fun setHaptics(on: Boolean) = c.setHaptics(on)
+    override val haptics = c.haptics
+    override fun setHaptics(on: Boolean) { c.setHaptics(on) }
 
-    val macros = c.macroStore.macros
-    val tone = c.macroStore.tone
-    fun saveMacro(name: String, body: String) { c.macroStore.saveMacro(com.asoc.ping.data.macros.Macro(name.trim(), body.trim())); say("Macro saved") }
-    fun deleteMacro(name: String) { c.macroStore.deleteMacro(name.trim()); say("Macro deleted") }
-    fun setTone(line: String) { c.macroStore.setTone(line); say("Tone line saved") }
+    override val macros = c.macroStore.macros
+    override val tone = c.macroStore.tone
+    override fun saveMacro(name: String, body: String) { c.macroStore.saveMacro(com.asoc.ping.data.macros.Macro(name.trim(), body.trim())); say("Macro saved") }
+    override fun deleteMacro(name: String) { c.macroStore.deleteMacro(name.trim()); say("Macro deleted") }
+    override fun setTone(line: String) { c.macroStore.setTone(line); say("Tone line saved") }
 
-    fun setSpike(threshold: Int, windowHours: Int) {
+    override fun setSpike(threshold: Int, windowHours: Int) {
         c.settingsStore.spikeThreshold = threshold.coerceIn(0, 999)
         c.settingsStore.spikeWindowHours = windowHours.coerceIn(0, 999)
         _ui.value = load().copy(status = if (threshold <= 0 || windowHours <= 0) "Low-rating alert off" else "Alert at $threshold low ratings within $windowHours h")
     }
 
-    fun setInterval(minutes: Int) {
+    override fun setInterval(minutes: Int) {
         c.settingsStore.pollIntervalMinutes = minutes
         PollScheduler.schedule(c.appContext, minutes, replace = true)
         // The Sync status widget's "stale" threshold and footer follow the interval.
@@ -101,33 +101,35 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     // ---- mailboxes
-    fun addMailbox(label: String, kind: MailboxKind, host: String, port: Int, user: String, folder: String, secret: String) {
+    override fun addMailbox(label: String, kind: MailboxKind, host: String, port: Int, user: String, folder: String, secret: String) {
         viewModelScope.launch {
             val id = com.asoc.ping.data.mail.MailboxSetup.add(c.database.projectDao(), c.credentialStore, label, kind, host, port, user, folder, secret)
             say(if (id == null) "Fill in name, server and username" else "Mailbox added")
         }
     }
 
-    fun setMailboxEnabled(m: MailboxEntity, on: Boolean) = viewModelScope.launch { c.database.projectDao().upsertMailbox(m.copy(enabled = on)) }
-    fun deleteMailbox(m: MailboxEntity) = viewModelScope.launch {
-        c.database.projectDao().deleteMailbox(m.id); c.credentialStore.clearSecret(MailPollRepository.secretName(m.id))
+    override fun setMailboxEnabled(m: MailboxEntity, on: Boolean) { viewModelScope.launch { c.database.projectDao().upsertMailbox(m.copy(enabled = on)) } }
+    override fun deleteMailbox(m: MailboxEntity) {
+        viewModelScope.launch {
+            c.database.projectDao().deleteMailbox(m.id); c.credentialStore.clearSecret(MailPollRepository.secretName(m.id))
+        }
     }
-    fun hasMailSecret(m: MailboxEntity) = c.credentialStore.getSecret(MailPollRepository.secretName(m.id)) != null
+    override fun hasMailSecret(m: MailboxEntity): Boolean = c.credentialStore.getSecret(MailPollRepository.secretName(m.id)) != null
 
     /** Returns the consent URL to open in the browser. */
-    fun beginGmailAuth(m: MailboxEntity): String {
+    override fun beginGmailAuth(m: MailboxEntity): String {
         val verifier = GmailOAuth.newVerifier()
         val state = UUID.randomUUID().toString()
         c.settingsStore.pendingGmailAuth = "${m.id}|$verifier|$state"
         return GmailOAuth.authUrl(m.host, verifier, state)
     }
 
-    fun shareDiagnostics(context: android.content.Context) {
+    override fun shareDiagnostics(context: android.content.Context) {
         viewModelScope.launch { try { Diagnostics.share(context, c) } catch (e: Exception) { say("Diagnostics failed: ${e.message}") } }
     }
 
     // ---- AI
-    fun saveAi(preset: ProviderPreset?, baseUrl: String, model: String, key: String) {
+    override fun saveAi(preset: ProviderPreset?, baseUrl: String, model: String, key: String) {
         c.settingsStore.aiPreset = preset?.name
         c.settingsStore.aiBaseUrl = baseUrl.trim().takeIf { it.isNotEmpty() && it != preset?.baseUrl }
         c.settingsStore.aiModel = model.trim().takeIf { it.isNotEmpty() && it != preset?.defaultModel }
@@ -135,9 +137,9 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
         _ui.value = load().copy(status = if (preset == null) "AI turned off" else "AI provider saved")
     }
 
-    fun clearAiKey() { c.credentialStore.clearSecret(AppContainer.AI_KEY); _ui.value = load().copy(status = "AI key cleared") }
+    override fun clearAiKey() { c.credentialStore.clearSecret(AppContainer.AI_KEY); _ui.value = load().copy(status = "AI key cleared") }
 
-    fun testAi() {
+    override fun testAi() {
         val p = c.currentProvider()
         if (p == null) { say("Choose a provider (and key, for cloud providers) first"); return }
         viewModelScope.launch {

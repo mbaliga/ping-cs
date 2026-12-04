@@ -44,14 +44,14 @@ import com.asoc.ping.ui.components.InfoText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProjectDetailScreen(vm: ProjectDetailViewModel, onBack: () -> Unit) {
+fun ProjectDetailScreen(vm: ProjectDetailActions, onBack: () -> Unit, initialMonth: String = java.time.YearMonth.now().toString()) {
     val ctx = LocalContext.current
     val project by vm.project.collectAsState()
     val sources by vm.sources.collectAsState()
     val status by vm.status.collectAsState()
     var kind by remember { mutableStateOf(SourceKind.GITHUB_REPO) }
     var value by remember { mutableStateOf("") }
-    var month by remember { mutableStateOf(java.time.YearMonth.now().toString()) }
+    var month by remember { mutableStateOf(initialMonth) }
     var auto by remember { mutableStateOf(vm.autoTriage()) }
     val releases by vm.releases.collectAsState()
     val quota by vm.quota.collectAsState()
@@ -172,7 +172,7 @@ private fun ReleasesSection(
 
 /** "Which incidents does this release close?" (J4): pick, preview, then resolve and draft. Nothing is sent. */
 @Composable
-private fun CloseWithReleaseDialog(vm: ProjectDetailViewModel, release: com.asoc.ping.data.macros.Release, onDismiss: () -> Unit) {
+private fun CloseWithReleaseDialog(vm: ProjectDetailActions, release: com.asoc.ping.data.macros.Release, onDismiss: () -> Unit) {
     val open by vm.openIncidents.collectAsState()
     val macros by vm.macros.collectAsState()
     var chosen by remember { mutableStateOf(setOf<String>()) }
