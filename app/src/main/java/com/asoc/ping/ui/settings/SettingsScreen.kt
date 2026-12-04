@@ -53,7 +53,7 @@ import com.asoc.ping.work.PollScheduler
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsRoom(vm: SettingsViewModel, headerDrag: Modifier, onOpenModels: () -> Unit = {}) {
+fun SettingsRoom(vm: SettingsActions, headerDrag: Modifier, onOpenModels: () -> Unit = {}, clock: () -> Long = { System.currentTimeMillis() }) {
     val s by vm.uiState.collectAsState()
     val boxes by vm.mailboxes.collectAsState()
     val health by vm.sourceHealth.collectAsState()
@@ -69,7 +69,7 @@ fun SettingsRoom(vm: SettingsViewModel, headerDrag: Modifier, onOpenModels: () -
             item {
                 Section("Source health", "Each source Ping reads, with its last sync result in plain words.") {
                     if (health.isEmpty()) InfoText("No sync has run yet. Add a source, then pull down on Home to sync.")
-                    val now = System.currentTimeMillis()
+                    val now = clock()
                     health.map { com.asoc.ping.data.sync.HealthFormat.row(it, now) }.forEach { r ->
                         Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -219,7 +219,7 @@ private fun Section(title: String, info: String?, content: @Composable () -> Uni
 }
 
 @Composable
-private fun AddMailbox(vm: SettingsViewModel) {
+private fun AddMailbox(vm: SettingsActions) {
     var open by remember { mutableStateOf(false) }
     if (!open) { HyleButton("Add mailbox", onClick = { open = true }, secondary = true); return }
     var kind by remember { mutableStateOf(MailboxKind.IMAP) }
@@ -248,7 +248,7 @@ private fun AddMailbox(vm: SettingsViewModel) {
 }
 
 @Composable
-internal fun AiSection(s: SettingsUiState, vm: SettingsViewModel) {
+internal fun AiSection(s: SettingsUiState, vm: SettingsActions) {
     var preset by remember(s.aiPreset) { mutableStateOf(s.aiPreset) }
     var url by remember(s.aiPreset, s.aiBaseUrl) { mutableStateOf(s.aiBaseUrl.ifBlank { s.aiPreset?.baseUrl.orEmpty() }) }
     var model by remember(s.aiPreset, s.aiModel) { mutableStateOf(s.aiModel.ifBlank { s.aiPreset?.defaultModel.orEmpty() }) }
@@ -288,7 +288,7 @@ private fun Box(current: ProviderPreset?, expanded: Boolean, setExpanded: (Boole
 
 /** Settings → Macros: named replies with {name} {app} {version} {changelog}, and the tone line for AI drafts. */
 @Composable
-private fun MacrosSection(vm: SettingsViewModel) {
+private fun MacrosSection(vm: SettingsActions) {
     val macros by vm.macros.collectAsState()
     val tone by vm.tone.collectAsState()
     var toneDraft by remember(tone) { mutableStateOf(tone) }

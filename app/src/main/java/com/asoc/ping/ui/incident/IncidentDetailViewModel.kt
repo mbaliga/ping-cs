@@ -27,9 +27,9 @@ data class IncidentDetailUiState(
     val projectName: String? = null,
 )
 
-class IncidentDetailViewModel(private val incidentId: String, private val c: AppContainer) : ViewModel() {
+class IncidentDetailViewModel(private val incidentId: String, private val c: AppContainer) : ViewModel(), ThreadActions {
     private val _ui = MutableStateFlow(IncidentDetailUiState())
-    val uiState: StateFlow<IncidentDetailUiState> = _ui.asStateFlow()
+    override val uiState: StateFlow<IncidentDetailUiState> = _ui.asStateFlow()
 
     init {
         refresh()
@@ -57,14 +57,14 @@ class IncidentDetailViewModel(private val incidentId: String, private val c: App
         refresh()
     }
 
-    fun setSeverity(severity: Severity) = act { c.incidentRepository.updateSeverity(incidentId, severity) }
-    fun setStatus(status: IncidentStatus) = act { c.incidentRepository.updateStatus(incidentId, status) }
-    fun markRecurringOf(otherId: String) = act { c.incidentRepository.markRecurring(incidentId, otherId) }
-    fun mergeWith(otherId: String) = act { c.incidentRepository.merge(listOf(incidentId, otherId)) }
+    override fun setSeverity(severity: Severity) { act { c.incidentRepository.updateSeverity(incidentId, severity) } }
+    override fun setStatus(status: IncidentStatus) { act { c.incidentRepository.updateStatus(incidentId, status) } }
+    override fun markRecurringOf(otherId: String) { act { c.incidentRepository.markRecurring(incidentId, otherId) } }
+    override fun mergeWith(otherId: String) { act { c.incidentRepository.merge(listOf(incidentId, otherId)) } }
 
-    fun toggleSplit(sourceKey: String) = _ui.update { it.copy(selectedForSplit = if (sourceKey in it.selectedForSplit) it.selectedForSplit - sourceKey else it.selectedForSplit + sourceKey) }
+    override fun toggleSplit(sourceKey: String) { _ui.update { it.copy(selectedForSplit = if (sourceKey in it.selectedForSplit) it.selectedForSplit - sourceKey else it.selectedForSplit + sourceKey) } }
 
-    fun splitOut(onDone: (String?) -> Unit) {
+    override fun splitOut(onDone: (String?) -> Unit) {
         val keys = _ui.value.selectedForSplit.toList()
         viewModelScope.launch {
             val created = try { c.incidentRepository.split(incidentId, keys) } catch (e: Exception) { null }
@@ -74,7 +74,7 @@ class IncidentDetailViewModel(private val incidentId: String, private val c: App
         }
     }
 
-    fun runTriage() {
+    override fun runTriage() {
         val inc = _ui.value.incident ?: return
         viewModelScope.launch {
             _ui.update { it.copy(busy = true, message = null) }
@@ -83,7 +83,7 @@ class IncidentDetailViewModel(private val incidentId: String, private val c: App
         }
     }
 
-    fun runMergeSuggestions() {
+    override fun runMergeSuggestions() {
         val inc = _ui.value.incident ?: return
         viewModelScope.launch {
             _ui.update { it.copy(busy = true, message = null) }
@@ -95,7 +95,7 @@ class IncidentDetailViewModel(private val incidentId: String, private val c: App
         }
     }
 
-    fun accept(id: String) = act { c.suggestionService.accept(id) }
-    fun reject(id: String) = act { c.suggestionService.reject(id) }
-    fun consumeMessage() = _ui.update { it.copy(message = null) }
+    override fun accept(id: String) { act { c.suggestionService.accept(id) } }
+    override fun reject(id: String) { act { c.suggestionService.reject(id) } }
+    override fun consumeMessage() { _ui.update { it.copy(message = null) } }
 }

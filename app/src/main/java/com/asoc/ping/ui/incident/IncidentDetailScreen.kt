@@ -63,7 +63,7 @@ import kotlinx.serialization.json.jsonPrimitive
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IncidentDetailScreen(
-    viewModel: IncidentDetailViewModel,
+    viewModel: ThreadActions,
     onBack: () -> Unit,
     onOpenReply: (String) -> Unit,
     onCreateIssue: (String) -> Unit = {},
@@ -92,7 +92,7 @@ fun IncidentDetailScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (incident.summary.isNotBlank()) Text(incident.summary, style = MaterialTheme.typography.bodyLarge)
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { SeverityTag(incident.severity); StatusTag(incident.status) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SeverityMenu(incident.severity, viewModel::setSeverity)
                         StatusMenu(incident.status, viewModel::setStatus)
                     }
@@ -109,7 +109,7 @@ fun IncidentDetailScreen(
                     }
                     InfoText("Opens a draft you review and confirm. Nothing is posted until you do.")
                     Text("Organise", style = MaterialTheme.typography.titleMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         com.asystemofcells.hyle.cells.HyleButton("Merge into…", onClick = { picker = "merge" }, enabled = state.others.isNotEmpty(), secondary = true)
                         com.asystemofcells.hyle.cells.HyleButton("Recurring of…", onClick = { picker = "recurring" }, enabled = state.others.isNotEmpty(), secondary = true)
                     }
@@ -168,13 +168,13 @@ private fun IncidentPicker(title: String, options: List<Incident>, onDismiss: ()
 }
 
 @Composable
-private fun SuggestionsPanel(list: List<SuggestionEntity>, aiConfigured: Boolean, busy: Boolean, vm: IncidentDetailViewModel) {
+private fun SuggestionsPanel(list: List<SuggestionEntity>, aiConfigured: Boolean, busy: Boolean, vm: ThreadActions) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Suggestions", style = MaterialTheme.typography.titleMedium)
         if (!aiConfigured) {
             InfoText("AI is off. Choose a model in Settings to get triage and merge suggestions. Nothing is ever applied without your tap.")
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 com.asystemofcells.hyle.cells.HyleButton(if (busy) "Working…" else "Run triage", onClick = vm::runTriage, enabled = !busy, secondary = true)
                 com.asystemofcells.hyle.cells.HyleButton("Find duplicates", onClick = vm::runMergeSuggestions, enabled = !busy, secondary = true)
             }
