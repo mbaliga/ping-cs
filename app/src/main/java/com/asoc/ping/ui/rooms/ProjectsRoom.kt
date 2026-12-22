@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,12 +60,15 @@ fun ProjectsContent(rows: List<ProjectRow>, headerDrag: Modifier, onOpenProject:
     }
     if (creating) {
         var name by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { creating = false },
-            title = { Text("New project") },
-            text = { HyleField(value = name, onValueChange = { name = it }, label = "Name, e.g. Fotoz", modifier = Modifier.fillMaxWidth()) },
-            confirmButton = { HyleButton("Create", onClick = { creating = false; onCreate(name) }, enabled = name.isNotBlank()) },
-            dismissButton = { HyleButton("Cancel", onClick = { creating = false }, secondary = true) },
-        )
+        com.asystemofcells.hyle.cells.HyleFocusLens(visible = true, onDismiss = { creating = false }) {
+            com.asystemofcells.hyle.cells.HyleLensHeading("New project")
+            HyleField(value = name, onValueChange = { name = it }, label = "Name, e.g. Fotoz", modifier = Modifier.fillMaxWidth())
+            com.asystemofcells.hyle.cells.HyleLensActions {
+                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    HyleButton("Cancel", onClick = { creating = false }, secondary = true)
+                    HyleButton("Create", onClick = { creating = false; onCreate(name) }, enabled = name.isNotBlank())
+                }
+            }
+        }
     }
 }

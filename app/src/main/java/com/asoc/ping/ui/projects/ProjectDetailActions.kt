@@ -30,6 +30,12 @@ interface ProjectDetailActions {
     fun deleteRelease(version: String)
     suspend fun previewClose(release: Release, incidentIds: Set<String>, template: String): ClosePlan
     fun closeWithRelease(release: Release, incidentIds: Set<String>, template: String)
+    /** The release plan: Next, Later and not planned, each ranked by demand. Local only. */
+    val plan: StateFlow<com.asoc.ping.data.plan.ProjectPlan?>
+    fun setNext(version: String, notes: String)
+    fun setSlot(incidentId: String, slot: com.asoc.ping.data.plan.PlanSlot?)
+    /** Ships the next release: records it, resolves the chosen incidents, drafts replies (not sent), empties Next. */
+    fun shipRelease(release: Release, incidentIds: Set<String>, template: String)
     fun refreshQuota()
     fun backfill(context: Context, uri: Uri, month: String)
     fun exportTo(uri: Uri)

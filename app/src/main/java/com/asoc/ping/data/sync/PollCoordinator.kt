@@ -31,6 +31,8 @@ class PollCoordinator(
     private val pollHealth: PollHealthSink? = null,
     private val now: () -> Long = { System.currentTimeMillis() },
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    /** Runs after every source is polled (reads linked issues' state). A failure here never fails the sync. */
+    private val afterSync: (suspend () -> Unit)? = null,
 ) {
     suspend fun syncAll(): SyncReport {
         var polled = 0
@@ -102,6 +104,7 @@ class PollCoordinator(
             throw e
         } catch (_: Exception) {
         }
+        try { afterSync?.invoke() } catch (e: CancellationException) { throw e } catch (_: Exception) {}
         incidents.runClustering()
         return SyncReport(polled, failures)
     }

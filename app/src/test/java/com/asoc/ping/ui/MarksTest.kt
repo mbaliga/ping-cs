@@ -45,6 +45,9 @@ class MarksTest {
             "fit" to com.asoc.ping.data.ai.FitMark.entries.map { it.glyph to it.label },
             "channel" to com.asoc.ping.domain.model.ReplyChannel.entries.map { it.glyph to it.label },
             "guidance" to com.asoc.ping.ui.guidance.Guidance.entries.map { it.glyph to it.label },
+            "kind" to com.asoc.ping.data.plan.FeedbackKind.entries.map { Marks.kind(it).let { m -> m.glyph to m.label } },
+            "slot" to (com.asoc.ping.data.plan.PlanSlot.entries + listOf(null)).map { Marks.slot(it).let { m -> m.glyph to m.label } },
+            "issue" to listOf("open", "closed", null).map { Marks.issueState(it).let { m -> m.glyph to m.label } },
         )
         for ((name, marks) in families) {
             assertTrue(name, marks.all { (g, l) -> g.isNotBlank() && l.isNotBlank() })

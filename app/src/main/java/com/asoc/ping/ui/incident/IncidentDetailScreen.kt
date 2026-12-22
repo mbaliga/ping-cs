@@ -6,12 +6,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
@@ -99,6 +99,7 @@ fun IncidentDetailScreen(
                     incident.isRecurringOf?.let { Text("↻ Recurring of $it", style = MaterialTheme.typography.bodySmall) }
                 }
             }
+            item { PlanPanel(state, viewModel) }
             item { SuggestionsPanel(state.suggestions, state.aiConfigured, state.busy, viewModel) }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -144,27 +145,67 @@ fun IncidentDetailScreen(
 @Composable
 private fun IncidentPicker(title: String, options: List<Incident>, onDismiss: () -> Unit, onPick: (String) -> Unit) {
     var q by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column {
-                com.asystemofcells.hyle.cells.HyleField(q, { q = it }, label = "Search by title", singleLine = true, modifier = Modifier.fillMaxWidth())
-                LazyColumn(Modifier.padding(top = 8.dp)) {
-                    items(options.filter { it.title.contains(q, ignoreCase = true) }.take(50), key = { it.id }) { inc ->
-                        com.asystemofcells.hyle.cells.HyleCard(onClick = { onPick(inc.id) }, modifier = Modifier.padding(vertical = 4.dp)) {
-                            Column(Modifier.fillMaxWidth()) {
-                                Text(inc.title, maxLines = 2)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { SeverityTag(inc.severity); StatusTag(inc.status) }
-                            }
-                        }
+    com.asystemofcells.hyle.cells.HyleFocusLens(visible = true, onDismiss = onDismiss) {
+        com.asystemofcells.hyle.cells.HyleLensHeading(title)
+        com.asystemofcells.hyle.cells.HyleField(q, { q = it }, label = "Search by title", singleLine = true, modifier = Modifier.fillMaxWidth())
+        LazyColumn(Modifier.heightIn(max = 360.dp)) {
+            items(options.filter { it.title.contains(q, ignoreCase = true) }.take(50), key = { it.id }) { inc ->
+                com.asystemofcells.hyle.cells.HyleCard(onClick = { onPick(inc.id) }, modifier = Modifier.padding(vertical = 4.dp)) {
+                    Column(Modifier.fillMaxWidth()) {
+                        Text(inc.title, maxLines = 2)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { SeverityTag(inc.severity); StatusTag(inc.status) }
                     }
                 }
             }
-        },
-        confirmButton = {},
-        dismissButton = { com.asystemofcells.hyle.cells.HyleButton("Cancel", onClick = onDismiss, secondary = true) },
-    )
+        }
+        com.asystemofcells.hyle.cells.HyleLensActions { com.asystemofcells.hyle.cells.HyleButton("Cancel", onClick = onDismiss, secondary = true) }
+    }
+}
+
+/**
+ * The incident's plan (local only, nothing is sent): what kind of feedback it is, which release it goes
+ * in, and the GitHub issue it's tracked in, with that issue's state as GitHub last reported it.
+ */
+@Composable
+private fun PlanPanel(state: IncidentDetailUiState, vm: ThreadActions) {
+    val incident = state.incident ?: return
+    val plan = state.plan
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    var ref by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Plan", style = MaterialTheme.typography.titleMedium)
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            com.asoc.ping.data.plan.FeedbackKind.entries.forEach { k ->
+                val m = Marks.kind(k)
+                com.asystemofcells.hyle.cells.HyleChip(selected = plan.kind == k, onClick = { vm.setKind(if (plan.kind == k) null else k) }, label = "${m.glyph} ${m.label}")
+            }
+        }
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(com.asoc.ping.data.plan.PlanSlot.NEXT, com.asoc.ping.data.plan.PlanSlot.LATER, null).forEach { slot ->
+                val m = Marks.slot(slot)
+                val label = if (slot == com.asoc.ping.data.plan.PlanSlot.NEXT && state.nextVersion.isNotBlank()) "${m.glyph} Next · ${state.nextVersion}" else "${m.glyph} ${m.label}"
+                com.asystemofcells.hyle.cells.HyleChip(selected = plan.slot == slot, onClick = { vm.setSlot(slot) }, label = label)
+            }
+        }
+        val issue = plan.issue
+        if (issue != null) {
+            val m = Marks.issueState(issue.state)
+            Text("${m.glyph} ${issue.repo}#${issue.number} · ${m.label}", style = MaterialTheme.typography.bodyMedium)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                com.asystemofcells.hyle.cells.HyleButton("Open on GitHub", onClick = { runCatching { uri.openUri(issue.url) } }, secondary = true)
+                com.asystemofcells.hyle.cells.HyleButton(if (state.checkingIssue) "Checking…" else "Check now", onClick = vm::refreshIssue, enabled = !state.checkingIssue, secondary = true)
+                com.asystemofcells.hyle.cells.HyleButton("Unlink", onClick = vm::unlinkIssue, secondary = true)
+            }
+            if (issue.state == "closed" && (incident.status == IncidentStatus.OPEN || incident.status == IncidentStatus.ACKNOWLEDGED)) {
+                Text("The issue is closed on GitHub, but this incident is still open.", style = MaterialTheme.typography.bodyMedium)
+                com.asystemofcells.hyle.cells.HyleButton("Resolve incident", onClick = { vm.setStatus(IncidentStatus.RESOLVED) })
+            }
+        } else {
+            com.asystemofcells.hyle.cells.HyleField(ref, { ref = it }, label = "Link an issue: owner/repo#12 or #12", singleLine = true, modifier = Modifier.fillMaxWidth())
+            com.asystemofcells.hyle.cells.HyleButton("Link issue", onClick = { vm.linkIssue(ref); ref = "" }, enabled = ref.isNotBlank(), secondary = true)
+        }
+        InfoText("Only on this phone. Linking reads the issue's state from GitHub and never writes to it.")
+    }
 }
 
 @Composable

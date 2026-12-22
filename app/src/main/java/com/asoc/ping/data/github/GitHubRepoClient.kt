@@ -14,6 +14,9 @@ data class GitHubRepoDto(
     @SerialName("has_issues") val hasIssues: Boolean = true,
 )
 
+@Serializable
+data class GitHubIssueStateDto(val state: String)
+
 /**
  * Lists the repositories a token can see, so first-run can offer a list instead of free typing.
  * Doubles as the token check: a 401 here means the token is wrong.
@@ -48,6 +51,22 @@ class GitHubRepoClient(
             if (!hasNext) break
         }
         return out
+    }
+
+    /**
+     * Read-only: the state of one issue ("open" or "closed"), for issues linked to incidents. A GET,
+     * never a write; [token] may be null for public repositories. Blocking; call on the IO dispatcher.
+     */
+    fun issueState(repo: String, number: Int, token: String?): String {
+        val req = Request.Builder().url("$baseUrl/repos/$repo/issues/$number")
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .apply { token?.takeIf { it.isNotBlank() }?.let { header("Authorization", "Bearer $it") } }
+            .build()
+        return http.newCall(req).execute().use { r ->
+            if (!r.isSuccessful) throw GitHubPollException("GitHub issue $repo#$number: HTTP ${r.code}", r.code)
+            json.decodeFromString<GitHubIssueStateDto>(r.body?.string().orEmpty()).state
+        }
     }
 
     companion object { const val MAX_PAGES = 5 }

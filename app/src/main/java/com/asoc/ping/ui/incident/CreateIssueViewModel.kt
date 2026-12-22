@@ -78,6 +78,10 @@ class CreateIssueViewModel(private val incidentId: String, private val c: AppCon
         viewModelScope.launch {
             _ui.update { it.copy(sending = true) }
             val r = sender.confirmAndSend()
+            // The new issue becomes this incident's linked issue, so its state follows on each sync.
+            if (r is SendOutcome.Sent) {
+                r.url?.let { com.asoc.ping.data.plan.IssueRefs.parse(it, null) }?.let { (repo, number) -> c.planStore.linkIssue(incidentId, repo, number, r.url, "open") }
+            }
             _ui.update { it.copy(sending = false, outcome = r) }
         }
     }

@@ -63,6 +63,10 @@ class AppSettingsStore(context: Context) {
         set(value) = prefs.edit().putString("releases", value).apply()
 
     /** Inbox snoozes (JSON map incidentId -> until millis). Local only. */
+    var planJson: String?
+        get() = prefs.getString("release_plan", null)
+        set(value) = prefs.edit().putString("release_plan", value).apply()
+
     var snoozesJson: String?
         get() = prefs.getString("snoozes", null)
         set(value) = prefs.edit().putString("snoozes", value).apply()

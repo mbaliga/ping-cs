@@ -18,3 +18,5 @@ Phone-first support console: ingests Play reviews, GitHub issues, support email 
 - UI is rooms (`ui/rooms/`, `docs/design/2026-11/04-ROOMS-UX.md`); every send confirms in `ReviewSheet` with `HoldToConfirm`. Screenshots: `./gradlew recordRoborazziDebug` to re-record, CI runs `verifyRoborazziDebug`.
 - All blocking I/O goes through `withContext(io)`; repos take an injectable `CoroutineDispatcher`.
 - Room schemas are exported to `app/schemas/` — commit them with every entity change.
+- Release plan, feedback kind and linked issues live in `PlanStore` (prefs JSON, `data/plan/`), not Room. Linked-issue state is a GET only.
+- No Android SDK in the session? Push a commit whose message contains `[record-goldens]`; CI re-records goldens and commits them back.
