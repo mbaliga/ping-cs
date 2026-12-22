@@ -7,12 +7,16 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
-// Robolectric's Android runtime (SDK 34, the only level the tests use), fetched by Gradle (cached by
+// Robolectric's Android runtimes (SDK 34, set in robolectric.properties and @Config, and SDK 35, which
+// Robolectric picks for tests that resolve to targetSdk), fetched by Gradle (cached by
 // setup-gradle, retried) instead of by Robolectric itself at test time. Robolectric's own download failed
 // at random in CI (MavenArtifactFetcher IOException: 59 Robolectric tests red on main on 4 Dec and on
-// PR #37). Update the version with Robolectric: 4.14.1 pins 14-robolectric-10818077-i7.
+// PR #37). Update the versions with Robolectric: 4.14.1 pins 14-robolectric-10818077-i7 and 15-robolectric-12650502-i7.
 val robolectricSdk: Configuration by configurations.creating { isTransitive = false }
-dependencies { robolectricSdk("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7") }
+dependencies {
+    robolectricSdk("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+    robolectricSdk("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
+}
 val robolectricSdkDir = layout.buildDirectory.dir("robolectric-sdk")
 val copyRobolectricSdk by tasks.registering(Sync::class) {
     from(robolectricSdk)
