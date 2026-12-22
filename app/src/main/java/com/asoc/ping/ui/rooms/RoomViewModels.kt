@@ -18,8 +18,11 @@ class InboxViewModel(private val c: AppContainer, private val now: () -> Long = 
         c.incidentRepository.observeAll(),
         c.signalRepository.observeAll(),
         c.database.governanceDao().observePending(),
-        c.macroStore.snoozes,
-    ) { projects, incidents, signals, pending, snoozes -> InboxModel.build(projects, incidents, signals, pending, now(), snoozedUntil = snoozes) }
+        combine(c.macroStore.snoozes, c.planStore.state) { snoozes, plan -> snoozes to plan },
+    ) { projects, incidents, signals, pending, (snoozes, plan) ->
+        val closed = plan.incidents.filterValues { it.issue?.state == "closed" }.keys
+        InboxModel.build(projects, incidents, signals, pending, now(), snoozedUntil = snoozes, issueClosed = closed)
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     private val _syncing = MutableStateFlow(false)

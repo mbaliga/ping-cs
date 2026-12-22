@@ -109,4 +109,11 @@ class ReleasePlanTest {
         val s = store(Box("{not json"))
         assertTrue(s.state.value.incidents.isEmpty())
     }
+
+    @Test fun `a live incident whose linked issue closed needs the human in the Inbox`() {
+        val projects = listOf(com.asoc.ping.domain.model.Project("p", "App", "github:me/app", 1))
+        val box = com.asoc.ping.ui.rooms.InboxModel.build(projects, listOf(inc("a"), inc("b", status = IncidentStatus.RESOLVED)), emptyList(), emptyList(), now = 10, issueClosed = setOf("a", "b"))
+        assertEquals(listOf("issue-closed:a"), box.needsYou.map { it.key })
+        assertEquals("Closed on GitHub", box.needsYou.single().mark)
+    }
 }
