@@ -89,6 +89,8 @@ android {
                 t.dependsOn(copyRobolectricSdk)
                 t.systemProperty("robolectric.offline", "true")
                 t.systemProperty("robolectric.dependency.dir", System.getenv("ROBOLECTRIC_DEPS_DIR") ?: robolectricSdkDir.get().asFile.absolutePath)
+                // Full failure messages in the CI log (reports can't always be downloaded).
+                t.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
             }
             isIncludeAndroidResources = true
             isReturnDefaultValues = true
