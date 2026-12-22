@@ -35,7 +35,7 @@ data class Inbox(val needsYou: List<InboxItem>, val open: List<InboxItem>, val q
 
 /**
  * The origin room: what needs the human, ordered by the engine, never by AI (04-ROOMS-UX §3).
- * Needs you = failed sends, suggestions to accept or reject, signals not yet grouped.
+ * Needs you = failed sends, suggestions to accept or reject, live incidents whose linked issue closed, signals not yet grouped.
  * Open = live incidents whose newest unanswered signal is inside the window, newest first.
  * Quiet = every other live incident.
  */
@@ -53,6 +53,8 @@ object InboxModel {
         windowMillis: Long = WINDOW_MILLIS,
         /** incidentId -> until: snoozed incidents leave Open and Quiet until then (needs-you items stay). */
         snoozedUntil: Map<String, Long> = emptyMap(),
+        /** Incidents whose linked GitHub issue is closed: a live one needs the human to resolve it (or reopen the issue). */
+        issueClosed: Set<String> = emptySet(),
     ): Inbox {
         val names = projects.associate { it.id to it.name } + (INBOX_PROJECT_ID to (projects.firstOrNull { it.id == INBOX_PROJECT_ID }?.name ?: "Inbox"))
         fun app(projectId: String) = names[projectId] ?: projectId
@@ -71,6 +73,10 @@ object InboxModel {
                     val what = when (p.kind) { "TRIAGE" -> "Triage"; "MERGE" -> "Merge"; "REPLY_DRAFT" -> "Draft"; else -> p.kind.lowercase() }
                     add(InboxItem("suggestion:${p.id}", "◇", "$what suggested", app(incident.projectId), incident.title, p.createdAt, InboxTarget.Incident(incident.id)))
                 }
+            }
+            incidents.filter { it.id in issueClosed && it.status in live }.forEach { inc ->
+                val m = Marks.issueState("closed")
+                add(InboxItem("issue-closed:${inc.id}", m.glyph, m.label, app(inc.projectId), inc.title, inc.updatedAt, InboxTarget.Incident(inc.id)))
             }
             signals.filter { it.incidentId == null }.groupBy { it.projectId }.forEach { (pid, list) ->
                 add(InboxItem("ungrouped:$pid", "◌", "Not yet grouped", app(pid), if (list.size == 1) "1 new signal. Sync to group it." else "${list.size} new signals. Sync to group them.", list.maxOf { it.ingestedAt }, InboxTarget.Sync))

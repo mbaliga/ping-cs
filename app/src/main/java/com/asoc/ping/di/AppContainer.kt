@@ -43,6 +43,16 @@ class AppContainer(context: Context) {
     /** Macros, tone line, releases and Inbox snoozes. */
     val macroStore: com.asoc.ping.data.macros.MacroStore by lazy { com.asoc.ping.data.macros.MacroStore(settingsStore) }
 
+    /** Release plan, feedback kinds and linked issues (local, observable). */
+    val planStore: com.asoc.ping.data.plan.PlanStore by lazy {
+        com.asoc.ping.data.plan.PlanStore(load = { settingsStore.planJson }, save = { settingsStore.planJson = it })
+    }
+
+    /** Reads linked issues' open/closed state from GitHub (GET only). */
+    val linkedIssueRefresher: com.asoc.ping.data.plan.LinkedIssueRefresher by lazy {
+        com.asoc.ping.data.plan.LinkedIssueRefresher(planStore, fetchState = { repo, n -> gitHubRepoClient.issueState(repo, n, credentialStore.getGithubToken()) })
+    }
+
     /** The Guidance dial, observable so the whole UI follows a change made in Settings. */
     val guidance: kotlinx.coroutines.flow.MutableStateFlow<com.asoc.ping.ui.guidance.Guidance> by lazy {
         kotlinx.coroutines.flow.MutableStateFlow(com.asoc.ping.ui.guidance.Guidance.parse(settingsStore.guidance))
@@ -118,6 +128,7 @@ class AppContainer(context: Context) {
         com.asoc.ping.data.sync.PollCoordinator(
             projectRepository, gitHubIssuePollRepository, playReviewRepository, mailPollRepository, incidentRepository, credentialStore,
             health = sourceHealthRecorder, pollHealth = pollHealthStore,
+            afterSync = { linkedIssueRefresher.refreshAll() },
         )
     }
 

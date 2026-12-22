@@ -7,6 +7,25 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
+// Robolectric's Android runtimes (SDK 34, set in robolectric.properties and @Config, and SDK 35, which
+// Robolectric picks for tests that resolve to targetSdk), fetched by Gradle (cached by
+// setup-gradle, retried) instead of by Robolectric itself at test time. Robolectric's own download failed
+// at random in CI (MavenArtifactFetcher IOException: 59 Robolectric tests red on main on 4 Dec and on
+// PR #37). Update the versions with Robolectric: 4.14.1 pins 14-robolectric-10818077-i7 and 15-robolectric-12650502-i7.
+// One configuration per runtime: in one configuration Gradle would treat the two versions as a
+// conflict and keep only the newer.
+val robolectricSdk34: Configuration by configurations.creating { isTransitive = false }
+val robolectricSdk35: Configuration by configurations.creating { isTransitive = false }
+dependencies {
+    robolectricSdk34("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+    robolectricSdk35("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
+}
+val robolectricSdkDir = layout.buildDirectory.dir("robolectric-sdk")
+val copyRobolectricSdk by tasks.registering(Sync::class) {
+    from(robolectricSdk34, robolectricSdk35)
+    into(robolectricSdkDir)
+}
+
 android {
     namespace = "com.asoc.ping"
     compileSdk = 36
@@ -15,8 +34,8 @@ android {
         applicationId = "com.asoc.ping"
         minSdk = 31 // Hyle's floor (owner decision, Dec 2026)
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.2.0"
+        versionCode = 5
+        versionName = "1.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -73,11 +92,12 @@ android {
     testOptions {
         unitTests {
             all { t ->
-                // Optional offline Robolectric runtime (CI downloads it normally).
-                System.getenv("ROBOLECTRIC_DEPS_DIR")?.let { d ->
-                    t.systemProperty("robolectric.offline", "true")
-                    t.systemProperty("robolectric.dependency.dir", d)
-                }
+                // Robolectric runs offline from the runtime Gradle fetched (above); ROBOLECTRIC_DEPS_DIR overrides it.
+                t.dependsOn(copyRobolectricSdk)
+                t.systemProperty("robolectric.offline", "true")
+                t.systemProperty("robolectric.dependency.dir", System.getenv("ROBOLECTRIC_DEPS_DIR") ?: robolectricSdkDir.get().asFile.absolutePath)
+                // Full failure messages in the CI log (reports can't always be downloaded).
+                t.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
             }
             isIncludeAndroidResources = true
             isReturnDefaultValues = true

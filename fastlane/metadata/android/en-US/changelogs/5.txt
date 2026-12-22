@@ -1,0 +1,1 @@
+Plan each release from the feedback: pull an incident into the next release, push it back to Later, and see each one ranked by how many people it reaches. Ship a release to resolve its incidents and draft the replies. Mark feedback as a bug, request, question or praise. Link an incident to a GitHub issue and see when it closes. Dialogs and the send sheet now use Hyle.

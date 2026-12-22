@@ -107,3 +107,12 @@ desktop-mode display with a hardware keyboard (for example the RedMagic with an 
 | K-4 | Translation | A review in another language | The original text is the review; "Translation (Google Play)" appears beside it | ☐ |
 | K-5 | Spike alert | With notifications on, threshold 2 within 24 h, receive two 1★ reviews | One "▼ 2 low ratings for <app>" notification; not repeated on the next sync | ☐ |
 | K-6 | Snooze | Long-press an Open line in the Inbox | It disappears with "Snoozed for a day"; "◌ 1 snoozed" shows; it returns after a day | ☐ |
+
+## Release plan, issue links, feedback kind (1.3.0)
+
+| # | Check | How | Expected | Result |
+|---|---|---|---|---|
+| P-1 | Plan a release | Projects → an app → Release plan: type 1.3.0, Save; Pull up two incidents, Push one back | Next shows two, Later one, each with its demand line; order stays the same after a sync | ☐ |
+| P-2 | Ship | Ship 1.3.0… → keep both → Ship, resolve and draft | Both incidents Resolved; drafts in Replies → Drafts; nothing sent; Next is empty; 1.3.0 is in Releases | ☐ |
+| P-3 | Link and follow an issue | Thread → Link issue `owner/repo#n` of an open test issue; close it on GitHub; pull to sync | Mark goes ◉ Open → ◎ Closed; "Resolve incident" appears | ☐ |
+| P-4 | Hyle lenses | New project, Merge into…, Close with release, and any Review & send | Each opens as a Hyle lens; tapping outside cancels; hold-to-send still needs the full hold | ☐ |

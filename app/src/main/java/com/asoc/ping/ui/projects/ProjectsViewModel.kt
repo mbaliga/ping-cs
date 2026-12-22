@@ -91,6 +91,25 @@ class ProjectDetailViewModel(private val projectId: String, private val c: AppCo
         }
     }
 
+    // ---- release plan (beta): Next / Later / not planned, ranked by demand; local only
+    override val plan: StateFlow<com.asoc.ping.data.plan.ProjectPlan?> = kotlinx.coroutines.flow.combine(
+        c.incidentRepository.observeAll(),
+        c.signalRepository.observeAll(),
+        c.planStore.state,
+    ) { incidents, signals, st ->
+        com.asoc.ping.data.plan.ReleasePlanner.plan(projectId, incidents, signals.filter { it.incidentId != null }.groupBy { it.incidentId!! }, st)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    override fun setNext(version: String, notes: String) { c.planStore.setNext(projectId, version, notes) }
+    override fun setSlot(incidentId: String, slot: com.asoc.ping.data.plan.PlanSlot?) { c.planStore.setSlot(incidentId, slot) }
+
+    override fun shipRelease(release: com.asoc.ping.data.macros.Release, incidentIds: Set<String>, template: String) {
+        if (release.version.isBlank()) return
+        c.macroStore.addRelease(projectId, release.version, release.notes)
+        closeWithRelease(release, incidentIds, template)
+        c.planStore.shipped(projectId, incidentIds)
+    }
+
     // ---- Play quota (C4): read-only, per Play package source
     private val _quota = MutableStateFlow<Map<String, Pair<Int, Long?>>>(emptyMap())
     override val quota: StateFlow<Map<String, Pair<Int, Long?>>> = _quota.asStateFlow()

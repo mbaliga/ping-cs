@@ -7,13 +7,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -57,12 +57,15 @@ fun ProjectDetailScreen(vm: ProjectDetailActions, onBack: () -> Unit, initialMon
     val quota by vm.quota.collectAsState()
     androidx.compose.runtime.LaunchedEffect(sources) { vm.refreshQuota() }
     var closing by remember { mutableStateOf<com.asoc.ping.data.macros.Release?>(null) }
+    var shipping by remember { mutableStateOf<com.asoc.ping.data.macros.Release?>(null) }
+    val plan by vm.plan.collectAsState()
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(IssuesManifestExporter.MIME_TYPE)) { it?.let(vm::exportTo) }
     val backfillLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let { u -> vm.backfill(ctx, u, month) } }
 
     Scaffold(topBar = { com.asoc.ping.ui.components.HyleTopBar(project?.name ?: "Project", onBack = onBack) }) { padding ->
         LazyColumn(Modifier.padding(padding), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            plan?.let { p -> item { ReleasePlanSection(p, vm, onShip = { shipping = it }) } }
             item {
                 Text("Sources", style = MaterialTheme.typography.titleMedium)
                 InfoText("Reviews, issues and mail from these sources are grouped into this project's incidents.")
@@ -140,6 +143,92 @@ fun ProjectDetailScreen(vm: ProjectDetailActions, onBack: () -> Unit, initialMon
         }
     }
     closing?.let { r -> CloseWithReleaseDialog(vm, r, onDismiss = { closing = null }) }
+    shipping?.let { r ->
+        CloseWithReleaseDialog(
+            vm, r, onDismiss = { shipping = null },
+            initial = plan?.nextRows?.map { it.incident.id }?.toSet().orEmpty(),
+            title = "Ship ${r.version}",
+            confirmLabel = "Ship, resolve and draft",
+            onConfirm = { ids, template -> vm.shipRelease(r, ids, template) },
+        )
+    }
+}
+
+/**
+ * The release plan (beta): the next release's version and notes, what's in it, what's pushed back to
+ * Later, and what isn't planned yet, each ranked by how many people it reaches. Pull up, push back,
+ * ship. Everything here is local; shipping resolves incidents and writes drafts, it sends nothing.
+ */
+@Composable
+private fun ReleasePlanSection(plan: com.asoc.ping.data.plan.ProjectPlan, vm: ProjectDetailActions, onShip: (com.asoc.ping.data.macros.Release) -> Unit) {
+    var version by remember(plan.next.version) { mutableStateOf(plan.next.version) }
+    var notes by remember(plan.next.notes) { mutableStateOf(plan.next.notes) }
+    var showAll by remember { mutableStateOf(false) }
+    val NEXT = com.asoc.ping.data.plan.PlanSlot.NEXT
+    val LATER = com.asoc.ping.data.plan.PlanSlot.LATER
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Release plan", style = MaterialTheme.typography.titleMedium)
+        com.asystemofcells.hyle.cells.HyleField(version, { version = it }, label = "Next version, e.g. 1.3.0", singleLine = true, modifier = Modifier.fillMaxWidth())
+        com.asystemofcells.hyle.cells.HyleField(notes, { notes = it }, label = "What's in it (fills {changelog})", singleLine = false, modifier = Modifier.fillMaxWidth())
+        if (version.trim() != plan.next.version || notes.trim() != plan.next.notes) {
+            com.asystemofcells.hyle.cells.HyleButton("Save next release", onClick = { vm.setNext(version, notes) })
+        }
+
+        val nextMark = com.asoc.ping.ui.components.Marks.slot(NEXT)
+        Text("${nextMark.glyph} ${nextMark.label}${plan.next.version.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()} · ${plan.nextRows.size}", style = MaterialTheme.typography.labelLarge)
+        if (plan.nextRows.isEmpty()) InfoText("Nothing pulled into the next release yet. Pull up from the lists below.")
+        plan.nextRows.forEach { row ->
+            PlanRowCard(row) {
+                com.asystemofcells.hyle.cells.HyleButton("Push back", onClick = { vm.setSlot(row.incident.id, LATER) }, secondary = true)
+                com.asystemofcells.hyle.cells.HyleButton("Unplan", onClick = { vm.setSlot(row.incident.id, null) }, secondary = true)
+            }
+        }
+        com.asystemofcells.hyle.cells.HyleButton(
+            "Ship ${plan.next.version.ifBlank { "next release" }}…",
+            onClick = { onShip(com.asoc.ping.data.macros.Release(plan.next.version, plan.next.notes, System.currentTimeMillis())) },
+            enabled = plan.next.version.isNotBlank() && plan.nextRows.isNotEmpty(),
+        )
+        if (plan.next.version.isBlank()) InfoText("Save a version to ship. Shipping resolves the incidents you pick and drafts replies for you to review; nothing is sent.")
+
+        val laterMark = com.asoc.ping.ui.components.Marks.slot(LATER)
+        Text("${laterMark.glyph} ${laterMark.label} · ${plan.laterRows.size}", style = MaterialTheme.typography.labelLarge)
+        plan.laterRows.forEach { row ->
+            PlanRowCard(row) {
+                com.asystemofcells.hyle.cells.HyleButton("Pull up", onClick = { vm.setSlot(row.incident.id, NEXT) })
+                com.asystemofcells.hyle.cells.HyleButton("Unplan", onClick = { vm.setSlot(row.incident.id, null) }, secondary = true)
+            }
+        }
+
+        val noneMark = com.asoc.ping.ui.components.Marks.slot(null)
+        Text("${noneMark.glyph} ${noneMark.label} · ${plan.unplanned.size}", style = MaterialTheme.typography.labelLarge)
+        val shown = if (showAll) plan.unplanned else plan.unplanned.take(5)
+        shown.forEach { row ->
+            PlanRowCard(row) {
+                com.asystemofcells.hyle.cells.HyleButton("Pull up", onClick = { vm.setSlot(row.incident.id, NEXT) })
+                com.asystemofcells.hyle.cells.HyleButton("Later", onClick = { vm.setSlot(row.incident.id, LATER) }, secondary = true)
+            }
+        }
+        if (plan.unplanned.size > shown.size) com.asystemofcells.hyle.cells.HyleButton("Show all ${plan.unplanned.size}", onClick = { showAll = true }, secondary = true)
+        InfoText("Ranked by reports, low-star reviews, crashes and severity. The plan stays on this phone.")
+    }
+}
+
+@Composable
+private fun PlanRowCard(row: com.asoc.ping.data.plan.PlanRow, actions: @Composable () -> Unit) {
+    com.asystemofcells.hyle.cells.HyleCard {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(row.incident.title, style = MaterialTheme.typography.titleSmall, maxLines = 2)
+            val bits = buildList {
+                row.plan.kind?.let { com.asoc.ping.ui.components.Marks.kind(it).let { m -> add("${m.glyph} ${m.label}") } }
+                val sev = com.asoc.ping.ui.components.Marks.severity(row.incident.severity)
+                add("${sev.glyph} ${sev.label}")
+                add(row.demand.words())
+                row.plan.issue?.let { i -> com.asoc.ping.ui.components.Marks.issueState(i.state).let { m -> add("${m.glyph} #${i.number}") } }
+            }
+            Text(bits.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { actions() }
+        }
+    }
 }
 
 @Composable
@@ -172,32 +261,41 @@ private fun ReleasesSection(
 
 /** "Which incidents does this release close?" (J4): pick, preview, then resolve and draft. Nothing is sent. */
 @Composable
-private fun CloseWithReleaseDialog(vm: ProjectDetailActions, release: com.asoc.ping.data.macros.Release, onDismiss: () -> Unit) {
+private fun CloseWithReleaseDialog(
+    vm: ProjectDetailActions,
+    release: com.asoc.ping.data.macros.Release,
+    onDismiss: () -> Unit,
+    initial: Set<String> = emptySet(),
+    title: String = "Close with ${release.version}",
+    confirmLabel: String = "Resolve and draft",
+    onConfirm: (Set<String>, String) -> Unit = { ids, template -> vm.closeWithRelease(release, ids, template) },
+) {
     val open by vm.openIncidents.collectAsState()
     val macros by vm.macros.collectAsState()
-    var chosen by remember { mutableStateOf(setOf<String>()) }
+    var chosen by remember { mutableStateOf(initial) }
     var template by remember { mutableStateOf(macros.firstOrNull { it.body.contains("{version}") }?.body ?: "Fixed in {app} {version}: {changelog}") }
     var preview by remember { mutableStateOf<com.asoc.ping.data.macros.ClosePlan?>(null) }
     androidx.compose.runtime.LaunchedEffect(chosen, template) { preview = vm.previewClose(release, chosen, template) }
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Close with ${release.version}") },
-        text = {
-            androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                item { Text("Which incidents does it fix?", style = MaterialTheme.typography.labelLarge) }
-                if (open.isEmpty()) item { Text("No open incidents in this project.") }
-                items(open.size) { i ->
-                    val inc = open[i]
-                    com.asystemofcells.hyle.cells.HyleChip(selected = inc.id in chosen, onClick = { chosen = if (inc.id in chosen) chosen - inc.id else chosen + inc.id }, label = (if (inc.id in chosen) "✓ " else "") + inc.title)
-                }
-                item { com.asystemofcells.hyle.cells.HyleField(template, { template = it }, label = "Reply drafted for each unanswered signal", singleLine = false, modifier = Modifier.fillMaxWidth()) }
-                preview?.let { p ->
-                    item { Text("Resolves ${p.resolve.size} incident(s); drafts ${p.drafts.count { it.second.unresolved.isEmpty() }} reply(ies). Drafts are not sent.", style = MaterialTheme.typography.bodySmall) }
-                    p.drafts.firstOrNull()?.let { (_, r) -> item { Text("Example: ${r.text}", style = MaterialTheme.typography.bodySmall) } }
-                }
+    com.asystemofcells.hyle.cells.HyleFocusLens(visible = true, onDismiss = onDismiss) {
+        com.asystemofcells.hyle.cells.HyleLensHeading(title)
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            item { Text("Which incidents does it fix?", style = MaterialTheme.typography.labelLarge) }
+            if (open.isEmpty()) item { Text("No open incidents in this project.") }
+            items(open.size) { i ->
+                val inc = open[i]
+                com.asystemofcells.hyle.cells.HyleChip(selected = inc.id in chosen, onClick = { chosen = if (inc.id in chosen) chosen - inc.id else chosen + inc.id }, label = (if (inc.id in chosen) "✓ " else "") + inc.title)
             }
-        },
-        confirmButton = { com.asystemofcells.hyle.cells.HyleButton("Resolve and draft", onClick = { vm.closeWithRelease(release, chosen, template); onDismiss() }, enabled = chosen.isNotEmpty()) },
-        dismissButton = { com.asystemofcells.hyle.cells.HyleButton("Cancel", onClick = onDismiss, secondary = true) },
-    )
+            item { com.asystemofcells.hyle.cells.HyleField(template, { template = it }, label = "Reply drafted for each unanswered signal", singleLine = false, modifier = Modifier.fillMaxWidth()) }
+            preview?.let { p ->
+                item { Text("Resolves ${p.resolve.size} incident(s); drafts ${p.drafts.count { it.second.unresolved.isEmpty() }} reply(ies). Drafts are not sent.", style = MaterialTheme.typography.bodySmall) }
+                p.drafts.firstOrNull()?.let { (_, r) -> item { Text("Example: ${r.text}", style = MaterialTheme.typography.bodySmall) } }
+            }
+        }
+        com.asystemofcells.hyle.cells.HyleLensActions {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                com.asystemofcells.hyle.cells.HyleButton("Cancel", onClick = onDismiss, secondary = true)
+                com.asystemofcells.hyle.cells.HyleButton(confirmLabel, onClick = { onConfirm(chosen, template); onDismiss() }, enabled = chosen.isNotEmpty())
+            }
+        }
+    }
 }

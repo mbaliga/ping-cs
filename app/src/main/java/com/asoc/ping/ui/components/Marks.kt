@@ -1,5 +1,7 @@
 package com.asoc.ping.ui.components
 
+import com.asoc.ping.data.plan.FeedbackKind
+import com.asoc.ping.data.plan.PlanSlot
 import com.asoc.ping.domain.model.IncidentStatus
 import com.asoc.ping.domain.model.Severity
 import com.asoc.ping.domain.model.SignalType
@@ -33,5 +35,26 @@ object Marks {
         SignalType.GITHUB_ISSUE -> Mark("◉", "GitHub issue")
         SignalType.EMAIL -> Mark("✉", "Email")
         SignalType.MANUAL -> Mark("✎", "Manual")
+    }
+
+    fun kind(k: FeedbackKind) = when (k) {
+        FeedbackKind.BUG -> Mark("⚑", "Bug")
+        FeedbackKind.REQUEST -> Mark("✚", "Request")
+        FeedbackKind.QUESTION -> Mark("?", "Question")
+        FeedbackKind.PRAISE -> Mark("♥", "Praise")
+    }
+
+    /** Where an incident sits in the release plan; null = not planned. */
+    fun slot(s: PlanSlot?) = when (s) {
+        PlanSlot.NEXT -> Mark("▲", "Next release")
+        PlanSlot.LATER -> Mark("▽", "Later")
+        null -> Mark("·", "Not planned")
+    }
+
+    /** A linked GitHub issue's state as GitHub last reported it. */
+    fun issueState(state: String?) = when (state) {
+        "open" -> Mark("◉", "Open on GitHub")
+        "closed" -> Mark("◎", "Closed on GitHub")
+        else -> Mark("◌", "Not checked yet")
     }
 }

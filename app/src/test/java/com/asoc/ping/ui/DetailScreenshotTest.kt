@@ -156,6 +156,11 @@ class DetailScreenshotTest {
         override fun accept(id: String) {}
         override fun reject(id: String) {}
         override fun consumeMessage() {}
+        override fun setKind(kind: com.asoc.ping.data.plan.FeedbackKind?) {}
+        override fun setSlot(slot: com.asoc.ping.data.plan.PlanSlot?) {}
+        override fun linkIssue(ref: String) {}
+        override fun unlinkIssue() {}
+        override fun refreshIssue() {}
     }
 
     private val thread get() = FakeThread(
@@ -172,6 +177,11 @@ class DetailScreenshotTest {
                 """{"severity":"CRITICAL","title":"Crash on launch in 1.2","summary":"Null keymap on first start.","reasons":["3 reports in 2 days","same stack frame"]}""",
                 "LOCAL", "gemma4-e2b", "triage.v1", now - 1800_000, "PENDING")),
             aiConfigured = true, isLoading = false, projectName = "Fotoz",
+            plan = com.asoc.ping.data.plan.IncidentPlan(
+                kind = com.asoc.ping.data.plan.FeedbackKind.BUG, slot = com.asoc.ping.data.plan.PlanSlot.NEXT,
+                issue = com.asoc.ping.data.plan.LinkedIssue("me/fotoz", 14, "https://github.com/me/fotoz/issues/14", "closed", now - 600_000),
+            ),
+            nextVersion = "1.3.0", defaultRepo = "me/fotoz",
         ),
     )
 
@@ -193,6 +203,32 @@ class DetailScreenshotTest {
         override val openIncidents: StateFlow<List<Incident>> = MutableStateFlow(listOf(crash, other))
         override val macros: StateFlow<List<Macro>> = MutableStateFlow(Macros.STARTERS)
         override val quota: StateFlow<Map<String, Pair<Int, Long?>>> = MutableStateFlow(mapOf("com.example.fotoz" to (1488 to now + 3 * 3600_000L)))
+        private val dark = Incident("c", "Dark mode text unreadable", "", Severity.LOW, IncidentStatus.OPEN, false, createdAt = now - 6 * day, updatedAt = now - 2 * day, projectId = "fotoz")
+        override val plan: StateFlow<com.asoc.ping.data.plan.ProjectPlan?> = MutableStateFlow(
+            com.asoc.ping.data.plan.ReleasePlanner.plan(
+                "fotoz", listOf(crash, other, dark),
+                mapOf(
+                    "a" to listOf(
+                        sig("play:r1", SignalType.PLAY_REVIEW, "1★", "Crashes", now - day, rating = 1),
+                        sig("play:r2", SignalType.PLAY_REVIEW, "2★", "Still broken", now - day, rating = 2),
+                        sig("mail:1", SignalType.EMAIL, "Crash report", "", now - day, meta = """{"reportAnchor":"crash|fotoz|NPE|Keymap.load"}"""),
+                    ),
+                    "b" to listOf(sig("mail:2", SignalType.EMAIL, "Export", "", now - day)),
+                    "c" to listOf(sig("play:r3", SignalType.PLAY_REVIEW, "3★", "Hard to read", now - day, rating = 3)),
+                ),
+                com.asoc.ping.data.plan.PlanState(
+                    incidents = mapOf(
+                        "a" to com.asoc.ping.data.plan.IncidentPlan(kind = com.asoc.ping.data.plan.FeedbackKind.BUG, slot = com.asoc.ping.data.plan.PlanSlot.NEXT,
+                            issue = com.asoc.ping.data.plan.LinkedIssue("me/fotoz", 14, "https://github.com/me/fotoz/issues/14", "open", now)),
+                        "c" to com.asoc.ping.data.plan.IncidentPlan(kind = com.asoc.ping.data.plan.FeedbackKind.REQUEST, slot = com.asoc.ping.data.plan.PlanSlot.LATER),
+                    ),
+                    next = mapOf("fotoz" to com.asoc.ping.data.plan.NextRelease("1.3.0", "Fixes the crash on start.")),
+                ),
+            ),
+        )
+        override fun setNext(version: String, notes: String) {}
+        override fun setSlot(incidentId: String, slot: com.asoc.ping.data.plan.PlanSlot?) {}
+        override fun shipRelease(release: Release, incidentIds: Set<String>, template: String) {}
         override fun addSource(kind: SourceKind, value: String) {}
         override fun toggle(s: ProjectSource) {}
         override fun remove(s: ProjectSource) {}

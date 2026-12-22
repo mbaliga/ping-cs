@@ -4,15 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +28,6 @@ import com.asystemofcells.hyle.theme.LocalHyleColors
  * is public, and a hold-to-confirm Send. [firstTime] shows the "public and permanent" note in full;
  * afterwards it sits behind the ⓘ chip. [extra] slots content such as the edit diff.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReviewSheet(
     title: String,
@@ -47,9 +44,10 @@ fun ReviewSheet(
 ) {
     val c = LocalHyleColors.current
     var showNote by rememberSaveable { mutableStateOf(firstTime) }
-    ModalBottomSheet(onDismissRequest = onCancel, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.raised) {
+    // Hyle's edge lens is what a bottom sheet was: grown from the bottom edge, the ground recedes behind it.
+    com.asystemofcells.hyle.cells.HyleEdgeLens(visible = true, onDismiss = onCancel) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp),
+            Modifier.fillMaxWidth().heightIn(max = 640.dp).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = c.textHigh)
