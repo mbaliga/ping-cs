@@ -13,9 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -124,7 +121,7 @@ fun IncidentDetailScreen(
                         com.asystemofcells.hyle.cells.HyleButton("Split out ${state.selectedForSplit.size}", onClick = { viewModel.splitOut { id -> if (id != null) onOpenIncident(id) } })
                     }
                 }
-                InfoText("Tick signals to split them into their own incident.")
+                InfoText("Mark signals with Split to move them into their own incident.")
             }
             items(state.signals, key = { it.sourceKey }) { sg ->
                 SignalCard(sg, sg.sourceKey in state.selectedForSplit, { viewModel.toggleSplit(sg.sourceKey) }, { onOpenReply(sg.sourceKey) })
@@ -255,7 +252,7 @@ private fun SignalCard(signal: Signal, selected: Boolean, onToggle: () -> Unit, 
     val context = LocalContext.current
     com.asystemofcells.hyle.cells.HyleCard {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Checkbox(checked = selected, onCheckedChange = { onToggle() })
+            com.asystemofcells.hyle.cells.HyleChip(selected = selected, onClick = onToggle, label = if (selected) "✓ Split" else "Split")
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 ChannelTag(signal.type)
                 Text(ReplyChannels.origin(signal), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -289,12 +286,14 @@ private fun SeverityMenu(current: Severity, onSelected: (Severity) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Column {
         com.asystemofcells.hyle.cells.HyleButton("Severity", onClick = { expanded = true }, secondary = true)
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            Severity.entries.reversed().forEach { sev ->
+        com.asystemofcells.hyle.component.HyleContextMenu(
+            expanded = expanded, onDismissRequest = { expanded = false },
+            items = Severity.entries.reversed().map { sev ->
                 val m = Marks.severity(sev)
-                DropdownMenuItem(text = { Text("${m.glyph} ${m.label}" + if (sev == current) "  (current)" else "") }, onClick = { onSelected(sev); expanded = false })
-            }
-        }
+                com.asystemofcells.hyle.component.HyleContextMenuItem(sev.name, "${m.glyph} ${m.label}" + if (sev == current) "  (current)" else "")
+            },
+            onItemClick = { id -> onSelected(Severity.valueOf(id)); expanded = false },
+        )
     }
 }
 
@@ -303,12 +302,14 @@ private fun StatusMenu(current: IncidentStatus, onSelected: (IncidentStatus) -> 
     var expanded by remember { mutableStateOf(false) }
     Column {
         com.asystemofcells.hyle.cells.HyleButton("Status", onClick = { expanded = true }, secondary = true)
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            IncidentStatus.entries.filter { it != IncidentStatus.MERGED }.forEach { st ->
+        com.asystemofcells.hyle.component.HyleContextMenu(
+            expanded = expanded, onDismissRequest = { expanded = false },
+            items = IncidentStatus.entries.filter { it != IncidentStatus.MERGED }.map { st ->
                 val m = Marks.status(st)
-                DropdownMenuItem(text = { Text("${m.glyph} ${m.label}" + if (st == current) "  (current)" else "") }, onClick = { onSelected(st); expanded = false })
-            }
-        }
+                com.asystemofcells.hyle.component.HyleContextMenuItem(st.name, "${m.glyph} ${m.label}" + if (st == current) "  (current)" else "")
+            },
+            onItemClick = { id -> onSelected(IncidentStatus.valueOf(id)); expanded = false },
+        )
     }
 }
 
