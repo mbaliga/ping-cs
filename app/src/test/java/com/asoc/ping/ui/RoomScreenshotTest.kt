@@ -3,6 +3,8 @@ package com.asoc.ping.ui
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -161,6 +163,10 @@ class RoomScreenshotTest {
     @Test fun review_sheet_dark() {
         rule.setContent {
             CsAppTheme(useDarkTheme = true) {
+                // The screen the sheet rises over, as in the app (the lens is glass: it shows its ground).
+                androidx.compose.material3.Surface(androidx.compose.ui.Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
+                    androidx.compose.material3.Text("Reply to Ann Lee", androidx.compose.ui.Modifier.padding(16.dp), style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+                }
                 ReviewSheet(
                     title = "Review & send", destination = "Google Play review reply", exactText = "Thanks — fixed in 1.2.1, out this week.",
                     counter = "40/350 characters", visibility = "⚠ This will be public: it is posted under your developer name on Google Play.",
