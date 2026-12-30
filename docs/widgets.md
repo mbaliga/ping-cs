@@ -22,8 +22,8 @@ new library, no new permission. Ladder: `code-complete`; everything on a real la
   triage). It is withheld when it holds an email address, when it matches a Play review's or email's
   title/body still in the incident, or when it starts the title or body of *any* Play review or email in the
   database (signals are never deleted, so this catches a split or moved anchor, and an accepted triage that
-  kept the old title or echoed a subject line). Withheld titles read "Title hidden: it quotes a Play review /
-  an email / it contains an email address / it may quote a review or an email". Residual: an accepted AI
+  kept the old title or echoed a subject line). Withheld titles read "Title hidden (review)",
+  "(email)", "(address)" (an email address) or "(may quote)" (nothing shows it is safe). Residual: an accepted AI
   title that paraphrases a review (rather than quoting it) is shown as the developer accepted it.
 - **Colour never carries meaning.** Severity, status and channel are always the app's own glyph + word
   (`Marks`: ◆ Critical, ◯ Open, ★ Play…); states are glyph + word (✓ OK, ✕ Failed, ◌ Stale, — Not set up).
@@ -57,6 +57,14 @@ The launcher (API 31+) picks the largest that fits from one size-mapped `RemoteV
 picks from the widget's options, always using the portrait size (min width × max height) whatever the
 orientation at that moment, and redraws on `onAppWidgetOptionsChanged`.
 
+**Two cells wide, and at large text** (`WidgetRooms`): words wrap instead of ending in "…", the small
+number sits above its words where the place is tall enough, and the one-line summary takes two or three
+lines and fewer words ("6 open incidents", "✕ 1 failed", "Nothing set up yet"). A narrow place too low
+for everything keeps "◌ Stale" and drops the detail line. From about 1.2x text the medium and large
+header says "◌ Stale" or the sync time alone, so the widget's name keeps its place. TalkBack always says
+the full words. The size map therefore holds up to 15 entries (Android allows 16); `WidgetRoomsTest` checks,
+by the launcher's own rule, which one every place gets.
+
 Every widget has four sizes. **One line** (below the small height, e.g. a 2×1 in landscape): a single tappable
 summary, severity word first, with a short "◌ Stale" / "○ Not synced" mark at the end when it applies.
 Below the medium breakpoint the whole widget is one tap target.
@@ -66,8 +74,8 @@ Below the medium breakpoint the whole widget is one tap target.
 | **Open incidents** | `stat` | total live (open + acknowledged) incidents, most severe as "◆ 1 Critical" | ≥180×138: + 2×2 counts by severity, freshness | ≥250×302: + up to 3 projects (most severe first) with their severity counts; footer "+N more" or scope | Home; a project row selects that project |
 | **Incidents** | `list` | "◆ Critical · N open" + the most severe incident's title | ≥180×170: 3 rows (title; severity · status · project) | ≥250×256: 4 tappable rows, "+N more" | small: that incident; medium: Home; large rows: the incident |
 | **Top incident** | `card` | severity + title | ≥180×134: + severity · status (· ↻ Recurring), project · N signals | ≥250×254: + channel counts in words, first seen / updated, "+N more" | the incident |
-| **Replies** | `stat` → `list` | replies needing you (failed + send not finished + awaiting confirmation), first non-zero category | ≥180×170: count per category, incl. "✧ AI drafts to review" | ≥250×256: up to 4 reviews as "2★ review", state · project; footer "+N more", AI drafts, or "Sending still asks you to confirm" | Home; a large row opens that review's reply screen (no send) |
-| **Sync status** | `list` | "Sync · 14:05" + overall (✓ All sources OK / ✕ N channels failed / ◌ Stale / ○ Not polled yet / — No sources set up) | ≥180×170: GitHub / Play / Mail, each ✓ OK · time, ✕ n of m failed · time, ◌ Stale · last poll, — Not set up | ≥250×256: + source count and "all OK <time>" per channel; footer "Polls every N min while online" | Home (pull down there to sync) |
+| **Replies** | `stat` → `list` | replies needing you (failed + send not finished + awaiting confirmation), first non-zero category | ≥180×170: count per category, the three most urgent of four, incl. "✧ AI drafts to review" | ≥250×256: up to 4 reviews as "2★ review", state · project; footer "+N more", AI drafts, or "Sending still asks you to confirm" | Home; a large row opens that review's reply screen (no send) |
+| **Sync status** | `list` | "Sync · 14:05" + overall (✓ All sources OK / ✕ N channels failed / ◌ Stale / ○ Not polled yet / — No sources set up) | ≥180×170: GitHub / Play / Mail, each ✓ OK · time, ✕ n of m failed · time, ◌ Stale · last poll, — Not set up | ≥250×256: + how many sources, or "all OK <time>" for a channel that is failing; footer "Polls every N min while online" | Home (pull down there to sync) |
 | **Today** | `stat` | signals whose own source time is today, "since 00:00" | ≥180×138: + counts per channel (★ Play, ◉ GitHub, ✉ Email, ✎ Manual) | ≥250×302: + up to 3 projects with channel counts; footer "+N more", "N signals not yet grouped" | Home; a project row selects that project |
 
 Default sizes: Open incidents and Today 3×2, Incidents 4×3, the others 4×2. All resize down to 2×1.
@@ -126,10 +134,11 @@ orientations).
 
 ## Owner-verify (NEEDS-DEVICE-VALIDATION)
 
-Nothing below has run on a device; the build environment has no phone or emulator.
+Nothing below has run on a phone. The widgets have been photographed on an emulator (Android 15) at six
+sizes, light, dark and 1.5x text, empty, with a day of made-up work and two days stale (Dec 2026).
 
 1. Each of the six widgets appears in the picker of Pixel Launcher / One UI / Nova / Orrery Home with its
-   name, description and preview (API 31+ preview layout; vector preview below 31).
+   name, description and preview (API 31+ preview layout, its text in dp because the picker shows it at one fixed size; vector preview below 31).
 2. Each renders at 2×1 (portrait and landscape), 2×2, 3×2, 4×2, 4×3 and larger; resizing switches one line →
    small → medium → large with no clipped or overlapping text; the rounded corners match the launcher. The
    layout heights are computed, not measured: note any size where a line is still cut (OEM fonts and the

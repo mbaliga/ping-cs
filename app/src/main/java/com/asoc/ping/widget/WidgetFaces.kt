@@ -46,15 +46,15 @@ class WidgetFaces(private val t: WidgetText, private val clock: WidgetClock) {
         message(kind, size, t.get(WS.ERROR_TITLE), t.get(WS.ERROR_BODY, t.appName), WidgetTap.Home())
 
     private fun firstRun(kind: WidgetKind, size: WidgetSize): WidgetFace =
-        message(kind, size, t.get(WS.FIRST_RUN_TITLE), t.get(WS.FIRST_RUN_BODY), WidgetTap.Projects)
+        message(kind, size, t.get(WS.FIRST_RUN_TITLE), t.get(WS.FIRST_RUN_BODY), WidgetTap.Projects, t.get(WS.FIRST_RUN_BRIEF))
 
     /** Name, headline and help; the small size drops the help, the one-line size the name as well. */
-    private fun message(kind: WidgetKind, size: WidgetSize, headline: String, body: String, tap: WidgetTap): WidgetFace {
+    private fun message(kind: WidgetKind, size: WidgetSize, headline: String, body: String, tap: WidgetTap, brief: String? = null): WidgetFace {
         val sk = Skeleton.message(size)
         return build(
             when (size) {
-                WidgetSize.TINY -> WidgetFace(sk, name(kind), tap, "", text = headline)
-                WidgetSize.SMALL -> WidgetFace(sk, name(kind), tap, "", lead = name(kind), text = headline)
+                WidgetSize.TINY -> WidgetFace(sk, name(kind), tap, "", text = headline, brief = brief)
+                WidgetSize.SMALL -> WidgetFace(sk, name(kind), tap, "", lead = name(kind), text = headline, brief = brief)
                 else -> WidgetFace(sk, name(kind), tap, "", lead = name(kind), text = headline, caption = body)
             }
         )
@@ -68,10 +68,10 @@ class WidgetFaces(private val t: WidgetText, private val clock: WidgetClock) {
         val counts = SEVERITY_ORDER.map { sev -> sev to live.count { it.severity == sev } }
         val base = WidgetFace(sk, name(WidgetKind.OPEN_INCIDENTS), WidgetTap.Home(), "", value = num(n), label = t.plural(WP.OPEN_COUNT, n))
         val caption = counts.firstOrNull { it.second > 0 }?.let { (sev, c) -> severityCount(sev, c) } ?: t.get(WS.OPEN_EMPTY)
-        if (size == WidgetSize.TINY) return tiny(base, t.get(WS.JOIN, valueLabel(base), caption), snap)
-        if (size == WidgetSize.SMALL) return build(base.copy(caption = caption, asOf = problemAsOf(snap)))
+        if (size == WidgetSize.TINY) return tiny(base, t.get(WS.JOIN, valueLabel(base), caption), snap, brief = valueLabel(base))
+        if (size == WidgetSize.SMALL) return build(base.copy(caption = caption, asOf = problemAsOf(snap), asOfShort = tinyAsOf(snap)))
         val cells = if (n == 0) emptyList() else counts.map { (sev, c) -> FaceCell(num(c), mark(sev)) }
-        var face = base.copy(asOf = headerAsOf(snap), cells = cells, empty = if (n == 0) t.get(WS.OPEN_EMPTY) else null)
+        var face = base.copy(asOf = headerAsOf(snap), asOfShort = shortAsOf(snap), cells = cells, empty = if (n == 0) t.get(WS.OPEN_EMPTY) else null)
         if (size == WidgetSize.LARGE) {
             val byProject = live.groupBy { it.projectId }.entries.sortedWith(
                 compareByDescending<Map.Entry<String, List<LiveIncident>>> { e -> e.value.maxOf { it.severity.ordinal } }
@@ -102,8 +102,8 @@ class WidgetFaces(private val t: WidgetText, private val clock: WidgetClock) {
             val lead = top?.let { t.get(WS.JOIN, mark(it.severity), t.get(WS.N_OPEN, live.size)) }
             val text = top?.let(::title) ?: t.get(WS.LIST_EMPTY)
             val face = WidgetFace(sk, name, top?.let { WidgetTap.Incident(it.id) } ?: WidgetTap.Home(), "")
-            return if (size == WidgetSize.TINY) tiny(face, listOfNotNull(lead, text).joinToString(" · "), snap)
-            else build(face.copy(lead = lead ?: name, text = text, asOf = problemAsOf(snap)))
+            return if (size == WidgetSize.TINY) tiny(face, listOfNotNull(lead, text).joinToString(" · "), snap, brief = lead)
+            else build(face.copy(lead = lead ?: name, text = text, asOf = problemAsOf(snap), asOfShort = tinyAsOf(snap)))
         }
         val header = if (live.isEmpty()) name else t.get(WS.JOIN, name, t.get(WS.N_OPEN, live.size))
         val shown = live.take(sk.rows)
@@ -117,7 +117,7 @@ class WidgetFaces(private val t: WidgetText, private val clock: WidgetClock) {
         val more = live.size - shown.size
         return build(
             WidgetFace(
-                sk, header, WidgetTap.Home(), "", asOf = headerAsOf(snap), rows = rows,
+                sk, header, WidgetTap.Home(), "", asOf = headerAsOf(snap), asOfShort = shortAsOf(snap), rows = rows,
                 empty = if (live.isEmpty()) t.get(WS.LIST_EMPTY) else null,
                 footer = if (sk.footer && more > 0) t.get(WS.MORE, more) else null,
             )
@@ -133,13 +133,13 @@ class WidgetFaces(private val t: WidgetText, private val clock: WidgetClock) {
             val home = WidgetFace(sk, name, WidgetTap.Home(), "")
             return when (size) {
                 WidgetSize.TINY -> tiny(home, t.get(WS.OPEN_EMPTY), snap)
-                WidgetSize.SMALL -> build(home.copy(lead = name, text = t.get(WS.TOP_EMPTY), asOf = problemAsOf(snap)))
-                else -> build(home.copy(asOf = headerAsOf(snap), text = t.get(WS.TOP_EMPTY)))
+                WidgetSize.SMALL -> build(home.copy(lead = name, text = t.get(WS.OPEN_EMPTY), asOf = problemAsOf(snap), asOfShort = tinyAsOf(snap)))
+                else -> build(home.copy(asOf = headerAsOf(snap), asOfShort = shortAsOf(snap), text = t.get(WS.TOP_EMPTY)))
             }
         }
         val tap = WidgetTap.Incident(top.id)
         if (size == WidgetSize.TINY) return tiny(WidgetFace(sk, name, tap, ""), t.get(WS.JOIN, mark(top.severity), title(top)), snap)
-        if (size == WidgetSize.SMALL) return build(WidgetFace(sk, name, tap, "", lead = mark(top.severity), text = title(top), asOf = problemAsOf(snap)))
+        if (size == WidgetSize.SMALL) return build(WidgetFace(sk, name, tap, "", lead = mark(top.severity), text = title(top), asOf = problemAsOf(snap), asOfShort = tinyAsOf(snap)))
         val marks = buildList {
             add(mark(top.severity)); add(statusMark(top))
             if (top.isRecurring) add(t.get(WS.TOP_RECURRING))
@@ -158,7 +158,7 @@ class WidgetFaces(private val t: WidgetText, private val clock: WidgetClock) {
         val more = snap.live.size - 1
         return build(
             WidgetFace(
-                sk, name, tap, "", asOf = headerAsOf(snap), text = title(top), lines = lines.take(sk.lines),
+                sk, name, tap, "", asOf = headerAsOf(snap), asOfShort = shortAsOf(snap), text = title(top), lines = lines.take(sk.lines),
                 footer = if (sk.footer && more > 0) t.get(WS.MORE, more) else null,
             )
         )
@@ -181,13 +181,13 @@ class WidgetFaces(private val t: WidgetText, private val clock: WidgetClock) {
                 sk, name, WidgetTap.Home(), "", value = num(r.needYou), label = t.plural(WP.REPLIES_COUNT, r.needYou),
                 caption = first?.let { t.get(WS.COUNT_OF, it.first, num(it.second)) } ?: t.get(WS.REPLIES_EMPTY),
             )
-            return if (size == WidgetSize.TINY) tiny(face, t.get(WS.JOIN, valueLabel(face), face.caption!!), snap)
-            else build(face.copy(asOf = problemAsOf(snap)))
+            return if (size == WidgetSize.TINY) tiny(face, t.get(WS.JOIN, valueLabel(face), face.caption!!), snap, brief = valueLabel(face))
+            else build(face.copy(asOf = problemAsOf(snap), asOfShort = tinyAsOf(snap)))
         }
         val empty = if (r.needYou == 0 && r.aiDrafts == 0) t.get(WS.REPLIES_EMPTY) else null
         if (size == WidgetSize.MEDIUM) {
             val rows = categories.take(sk.rows).map { (label, n) -> FaceRow(text = label, trail = num(n)) }
-            return build(WidgetFace(sk, name, WidgetTap.Home(), "", asOf = headerAsOf(snap), rows = rows, empty = empty))
+            return build(WidgetFace(sk, name, WidgetTap.Home(), "", asOf = headerAsOf(snap), asOfShort = shortAsOf(snap), rows = rows, empty = empty))
         }
         val items = r.items.sortedWith(compareBy<ReplyItem> { REPLY_ORDER.indexOf(it.state) }.thenByDescending { it.createdAt })
         val rows = items.take(sk.rows).map { item ->
@@ -204,7 +204,7 @@ class WidgetFaces(private val t: WidgetText, private val clock: WidgetClock) {
         ).joinToString(" · ").ifEmpty { t.get(WS.REPLY_NEVER_SENDS) }
         return build(
             WidgetFace(
-                sk, name, WidgetTap.Home(), "", asOf = headerAsOf(snap), rows = rows,
+                sk, name, WidgetTap.Home(), "", asOf = headerAsOf(snap), asOfShort = shortAsOf(snap), rows = rows,
                 empty = if (rows.isEmpty()) t.get(WS.REPLIES_EMPTY) else null, footer = footer,
             )
         )
@@ -231,18 +231,23 @@ class WidgetFaces(private val t: WidgetText, private val clock: WidgetClock) {
                 statuses.any { it.state == ChannelState.NEVER } -> t.get(WS.SYNC_NEVER)
                 else -> t.get(WS.SYNC_ALL_OK)
             }
+            val brief = when {
+                statuses.all { it.state == ChannelState.NOT_SET_UP } -> t.get(WS.SYNC_NOT_SET_UP)
+                failed > 0 -> t.get(WS.SYNC_FAILED_BRIEF, failed)
+                statuses.any { it.state == ChannelState.STALE } -> t.get(WS.FRESH_STALE_SHORT)
+                else -> null
+            }
             // The one-line size puts the state first and the last poll time at the end.
-            if (size == WidgetSize.TINY) return build(WidgetFace(sk, name, WidgetTap.Home(), "", text = text, asOf = lastAttempt?.let(clock::time)))
+            if (size == WidgetSize.TINY) return build(WidgetFace(sk, name, WidgetTap.Home(), "", text = text, brief = brief, asOf = lastAttempt?.let(clock::time)))
             return build(WidgetFace(sk, name, WidgetTap.Home(), "", lead = lastAttempt?.let { t.get(WS.SYNC_LEAD, clock.time(it)) } ?: name, text = text))
         }
         val rows = statuses.take(sk.rows).map { st ->
             val state = stateText(st)
             val meta = if (size == WidgetSize.LARGE && st.state != ChannelState.NOT_SET_UP) {
-                listOf(
-                    state,
-                    t.plural(WP.SYNC_SOURCES, st.configured, st.configured),
-                    st.health?.lastAllOkAt?.let { t.get(WS.SYNC_LAST_OK, clock.time(it)) } ?: t.get(WS.SYNC_LAST_OK_NEVER),
-                ).joinToString(" · ")
+                // One line holds the state and one more fact: when it last worked if it is failing now, else how many sources.
+                val more = if (st.state != ChannelState.FAILED) t.plural(WP.SYNC_SOURCES, st.configured, st.configured)
+                else st.health?.lastAllOkAt?.let { t.get(WS.SYNC_LAST_OK, clock.time(it)) } ?: t.get(WS.SYNC_LAST_OK_NEVER)
+                t.get(WS.JOIN, state, more)
             } else state
             FaceRow(text = channelName(st.channel), meta = meta)
         }
@@ -279,11 +284,11 @@ class WidgetFaces(private val t: WidgetText, private val clock: WidgetClock) {
         val since = t.get(WS.TODAY_SINCE, clock.time(clock.dayStart()))
         val base = WidgetFace(sk, name(WidgetKind.TODAY), WidgetTap.Home(), "", value = num(total), label = t.plural(WP.TODAY_COUNT, total))
         if (size == WidgetSize.TINY) return tiny(base, valueLabel(base), snap)
-        if (size == WidgetSize.SMALL) return build(base.copy(caption = since, asOf = problemAsOf(snap)))
+        if (size == WidgetSize.SMALL) return build(base.copy(caption = since, asOf = problemAsOf(snap), asOfShort = tinyAsOf(snap)))
         val cells = if (total == 0) emptyList() else CHANNEL_ORDER.map { ch ->
             FaceCell(num(snap.today.filter { it.channel == ch }.sumOf { it.n }), "${Marks.channel(ch).glyph} ${channelShort(ch)}")
         }
-        var face = base.copy(asOf = headerAsOf(snap), cells = cells, empty = if (total == 0) t.get(WS.TODAY_EMPTY) else null)
+        var face = base.copy(asOf = headerAsOf(snap), asOfShort = shortAsOf(snap), cells = cells, empty = if (total == 0) t.get(WS.TODAY_EMPTY) else null)
         if (size == WidgetSize.LARGE) {
             val byProject = snap.today.groupBy { it.projectId }.entries
                 .sortedWith(compareByDescending<Map.Entry<String, List<TodayCount>>> { e -> e.value.sumOf { it.n } }.thenBy { snap.projectName(it.key).lowercase() })
@@ -359,6 +364,10 @@ class WidgetFaces(private val t: WidgetText, private val clock: WidgetClock) {
     private fun problemAsOf(snap: WidgetSnapshot): String? =
         if (SyncFreshness.data(snap.sync, clock.now).let { it == null || it is DataFreshness.Synced }) null else headerAsOf(snap)
 
+    /** The header's freshness line at large text: the mark, or the time alone. */
+    private fun shortAsOf(snap: WidgetSnapshot): String? =
+        (SyncFreshness.data(snap.sync, clock.now) as? DataFreshness.Synced)?.let { clock.time(it.at) } ?: tinyAsOf(snap)
+
     /** The one-line size's freshness mark (short, so the summary keeps its room). */
     private fun tinyAsOf(snap: WidgetSnapshot): String? = when (SyncFreshness.data(snap.sync, clock.now)) {
         null, is DataFreshness.Synced -> null
@@ -367,8 +376,8 @@ class WidgetFaces(private val t: WidgetText, private val clock: WidgetClock) {
     }
 
     /** The one-line face: [text] on the TINY skeleton, keeping [face]'s name and tap. */
-    private fun tiny(face: WidgetFace, text: String, snap: WidgetSnapshot): WidgetFace =
-        build(WidgetFace(Skeleton.LINE_TINY, face.title, face.tap, "", text = text, asOf = tinyAsOf(snap)))
+    private fun tiny(face: WidgetFace, text: String, snap: WidgetSnapshot, brief: String? = null): WidgetFace =
+        build(WidgetFace(Skeleton.LINE_TINY, face.title, face.tap, "", text = text, asOf = tinyAsOf(snap), brief = brief))
 
     /** "6 open incidents". */
     private fun valueLabel(face: WidgetFace): String = t.get(WS.VALUE_LABEL, face.value.orEmpty(), face.label.orEmpty())

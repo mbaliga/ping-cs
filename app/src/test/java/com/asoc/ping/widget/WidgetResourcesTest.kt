@@ -54,11 +54,13 @@ class WidgetResourcesTest {
             for (e in root.all()) {
                 assertTrue("${f.name}: <${e.tagName}> is not a RemoteViews view", e.tagName in allowed)
                 if (e.tagName == "TextView") {
-                    val sp = e.a("textSize").removeSuffix("sp").toFloat()
+                    // A picker preview is a picture at one fixed size: its text is in dp, so large text can't cut it.
+                    val unit = if (f.name.startsWith("widget_preview_")) "dp" else "sp"
+                    val sp = e.a("textSize").removeSuffix(unit).toFloat()
                     assertTrue("${f.name}: text under 12sp", sp >= 12f)
                     assertTrue("${f.name}: TextView without maxLines", e.a("maxLines").isNotEmpty())
                     assertEquals("${f.name}: TextView not ellipsized", "end", e.a("ellipsize"))
-                    assertTrue("${f.name}: text not in sp", e.a("textSize").endsWith("sp"))
+                    assertTrue("${f.name}: text not in $unit", e.a("textSize").endsWith(unit))
                 }
                 assertTrue("${f.name}: use start/end", e.a("layout_marginLeft").isEmpty() && e.a("layout_marginRight").isEmpty())
             }
