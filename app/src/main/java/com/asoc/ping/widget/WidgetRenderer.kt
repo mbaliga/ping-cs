@@ -119,7 +119,8 @@ object WidgetRenderer {
             (R.id.w_asof to room.asOfLines).takeIf { sk.asOf },
         )
         for ((id, n) in slots) when (n) {
-            null -> Unit
+            // The launcher redraws a layout it already shows in place, so what a narrow room set is set back.
+            null -> if (id == R.id.w_lead || id == R.id.w_asof || sk == Skeleton.STAT_SMALL) rv.setInt(id, "setMaxLines", 1)
             0 -> rv.setViewVisibility(id, View.GONE)
             else -> rv.setInt(id, "setMaxLines", n)
         }

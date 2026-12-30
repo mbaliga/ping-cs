@@ -201,8 +201,8 @@ class WidgetFacesTest {
 
     @Test fun `withheld titles are replaced by the reason, never the text`() {
         val snap = rich.copy(live = listOf(incident("x", Severity.HIGH).copy(title = ShownTitle.Withheld(WithheldReason.QUOTES_REVIEW))))
-        assertEquals("Title hidden (a Play review)", f(WidgetKind.TOP_INCIDENT, WidgetSize.SMALL, snap).text)
-        assertEquals("Title hidden (a Play review)", f(WidgetKind.INCIDENT_LIST, WidgetSize.LARGE, snap).rows.single().text)
+        assertEquals("Title hidden (review)", f(WidgetKind.TOP_INCIDENT, WidgetSize.SMALL, snap).text)
+        assertEquals("Title hidden (review)", f(WidgetKind.INCIDENT_LIST, WidgetSize.LARGE, snap).rows.single().text)
         val unverified = rich.copy(live = listOf(incident("y", Severity.HIGH).copy(title = ShownTitle.Withheld(WithheldReason.UNVERIFIED))))
         assertEquals("Title hidden (may quote)", f(WidgetKind.TOP_INCIDENT, WidgetSize.MEDIUM, unverified).text)
     }

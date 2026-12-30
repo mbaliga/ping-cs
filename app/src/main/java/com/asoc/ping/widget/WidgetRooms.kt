@@ -75,7 +75,7 @@ object WidgetRooms {
         add(strip.copy(widthDp = WIDE_DP, brief = large || face.asOf != null))
         for (lines in 2..3) {
             val height = 18f + scale * (lines * BODY_SP + if (face.asOf != null) SMALL_SP else 0f)
-            val wrapped = Room(WidgetSize.TINY, Skeleton.LINE_WRAP, narrow, height, text = lines, brief = true)
+            val wrapped = Room(WidgetSize.TINY, Skeleton.LINE_WRAP, narrow, height, text = lines, asOfLines = 2, brief = true)
             add(wrapped)
             add(wrapped.copy(widthDp = WIDE_DP, brief = false))
         }

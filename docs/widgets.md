@@ -22,8 +22,8 @@ new library, no new permission. Ladder: `code-complete`; everything on a real la
   triage). It is withheld when it holds an email address, when it matches a Play review's or email's
   title/body still in the incident, or when it starts the title or body of *any* Play review or email in the
   database (signals are never deleted, so this catches a split or moved anchor, and an accepted triage that
-  kept the old title or echoed a subject line). Withheld titles read "Title hidden (a Play review)",
-  "(an email)", "(an address)" (an email address) or "(may quote)" (nothing shows it is safe). Residual: an accepted AI
+  kept the old title or echoed a subject line). Withheld titles read "Title hidden (review)",
+  "(email)", "(address)" (an email address) or "(may quote)" (nothing shows it is safe). Residual: an accepted AI
   title that paraphrases a review (rather than quoting it) is shown as the developer accepted it.
 - **Colour never carries meaning.** Severity, status and channel are always the app's own glyph + word
   (`Marks`: ◆ Critical, ◯ Open, ★ Play…); states are glyph + word (✓ OK, ✕ Failed, ◌ Stale, — Not set up).

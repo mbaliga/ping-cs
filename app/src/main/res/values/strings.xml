@@ -22,9 +22,9 @@
     <string name="widget_first_run_brief">Nothing set up yet</string>
     <string name="widget_first_run_body">Add a Play app, a GitHub repo or a mail filter to a project.</string>
     <string name="widget_untitled">Untitled incident</string>
-    <string name="widget_title_withheld_review">Title hidden (a Play review)</string>
-    <string name="widget_title_withheld_email">Title hidden (an email)</string>
-    <string name="widget_title_withheld_address">Title hidden (an address)</string>
+    <string name="widget_title_withheld_review">Title hidden (review)</string>
+    <string name="widget_title_withheld_email">Title hidden (email)</string>
+    <string name="widget_title_withheld_address">Title hidden (address)</string>
     <string name="widget_title_withheld_unverified">Title hidden (may quote)</string>
     <string name="widget_n_open" tools:ignore="PluralsCandidate">%1$d open</string>
     <string name="widget_ch_play">Play</string>
