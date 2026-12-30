@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home-screen widget layout (RemoteViews: LinearLayout + TextView only). See docs/widgets.md. -->
+<!-- Home-screen widget layout (RemoteViews: LinearLayout + TextView only). See docs/widgets.md.
+     The picker shows it as a picture at one fixed size, so its text is in dp: in sp, large text cut it off. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
@@ -9,7 +10,7 @@
     android:background="@drawable/widget_bg"
     android:clipToOutline="true"
     android:padding="@dimen/widget_padding"
-    tools:ignore="UnusedAttribute">
+    tools:ignore="UnusedAttribute,SpUsage">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -21,7 +22,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:textSize="12sp"
+            android:textSize="12dp"
             android:textColor="@color/widget_accent"
             android:textStyle="bold"
             android:maxLines="1"
@@ -34,7 +35,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:textSize="12sp"
+            android:textSize="12dp"
             android:textColor="@color/widget_muted"
             android:maxLines="1"
             android:ellipsize="end"
@@ -59,7 +60,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:textSize="14sp"
+                android:textSize="14dp"
                 android:textColor="@color/widget_text"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -71,7 +72,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:textSize="14sp"
+                android:textSize="14dp"
                 android:textColor="@color/widget_text"
                 android:textStyle="bold"
                 android:maxLines="1"
@@ -83,12 +84,12 @@
             android:id="@+id/w_row_1_meta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="12sp"
+            android:textSize="12dp"
             android:textColor="@color/widget_muted"
             android:maxLines="1"
             android:ellipsize="end"
             android:textAlignment="viewStart"
-            android:text="◆ Critical · ◯ Open · Fotoz"
+            android:text="◆ Critical · ◯ Open · Tides"
             tools:ignore="HardcodedText" />
     </LinearLayout>
     <LinearLayout
@@ -108,7 +109,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:textSize="14sp"
+                android:textSize="14dp"
                 android:textColor="@color/widget_text"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -120,7 +121,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:textSize="14sp"
+                android:textSize="14dp"
                 android:textColor="@color/widget_text"
                 android:textStyle="bold"
                 android:maxLines="1"
@@ -132,7 +133,7 @@
             android:id="@+id/w_row_2_meta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="12sp"
+            android:textSize="12dp"
             android:textColor="@color/widget_muted"
             android:maxLines="1"
             android:ellipsize="end"
@@ -157,7 +158,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:textSize="14sp"
+                android:textSize="14dp"
                 android:textColor="@color/widget_text"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -169,7 +170,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:textSize="14sp"
+                android:textSize="14dp"
                 android:textColor="@color/widget_text"
                 android:textStyle="bold"
                 android:maxLines="1"
@@ -181,12 +182,12 @@
             android:id="@+id/w_row_3_meta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="12sp"
+            android:textSize="12dp"
             android:textColor="@color/widget_muted"
             android:maxLines="1"
             android:ellipsize="end"
             android:textAlignment="viewStart"
-            android:text="▲ Medium · ◯ Open · Fotoz"
+            android:text="▲ Medium · ◯ Open · Tides"
             tools:ignore="HardcodedText" />
     </LinearLayout>
 </LinearLayout>

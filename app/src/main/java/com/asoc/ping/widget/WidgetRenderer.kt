@@ -56,26 +56,33 @@ object WidgetRenderer {
     /** Size-mapped RemoteViews: the launcher picks the layout per size itself (API 31+, Ping's floor). */
     fun views(context: Context, appWidgetId: Int, kind: WidgetKind, faceFor: (WidgetSize) -> WidgetFace): RemoteViews {
         val fontScale = context.resources.configuration.fontScale
-        val map = kind.breakpoints(fontScale).associate { bp ->
-            SizeF(bp.widthDp, bp.heightDp) to bind(context, appWidgetId, bp.size, faceFor(bp.size))
+        val faces = WidgetSize.entries.associateWith(faceFor)
+        val map = WidgetRooms.of(kind, fontScale, faces::getValue).associate { room ->
+            SizeF(room.widthDp, room.heightDp) to bind(context, appWidgetId, room.size, faces.getValue(room.size), room)
         }
         return RemoteViews(map)
     }
 
-    internal fun bind(context: Context, appWidgetId: Int, size: WidgetSize, face: WidgetFace): RemoteViews {
-        val sk = face.skeleton
+    internal fun bind(context: Context, appWidgetId: Int, size: WidgetSize, face: WidgetFace, room: Room? = null): RemoteViews {
+        val sk = room?.skeleton ?: face.skeleton
+        val asOf = when (room?.asOf) {
+            AsOfWords.NONE -> null
+            AsOfWords.SHORT -> face.asOfShort ?: face.asOf
+            else -> face.asOf
+        }
         val rv = RemoteViews(context.packageName, sk.layout)
         val bidi = BidiFormatter.getInstance()
         rv.setContentDescription(android.R.id.background, face.description)
         rv.setOnClickPendingIntent(android.R.id.background, tapIntent(context, appWidgetId, size, 0, face.tap))
         if (sk.header) rv.setTextViewText(R.id.w_title, face.title)
-        if (sk.asOf) text(rv, R.id.w_asof, face.asOf)
+        if (sk.asOf) text(rv, R.id.w_asof, asOf)
         if (sk.value) { text(rv, R.id.w_value, face.value); text(rv, R.id.w_label, face.label) }
         if (sk.caption) text(rv, R.id.w_caption, face.caption)
         if (sk.lead) text(rv, R.id.w_lead, face.lead)
-        if (sk.text) text(rv, R.id.w_text, face.text?.let(bidi::unicodeWrap))
+        if (sk.text) text(rv, R.id.w_text, (face.brief?.takeIf { room?.brief == true } ?: face.text)?.let(bidi::unicodeWrap))
         // The small line layout gives the text one line less while the as-of line shows, so both fit.
-        if (sk.textLinesWithAsOf > 0) rv.setInt(R.id.w_text, "setMaxLines", if (face.asOf.isNullOrBlank()) sk.textLines else sk.textLinesWithAsOf)
+        if (sk.textLinesWithAsOf > 0) rv.setInt(R.id.w_text, "setMaxLines", if (asOf.isNullOrBlank()) sk.textLines else sk.textLinesWithAsOf)
+        if (room != null) lines(rv, sk, room)
         if (sk.cells > 0) {
             rv.setViewVisibility(R.id.w_cells, if (face.cells.isEmpty()) View.GONE else View.VISIBLE)
             for (i in 0 until sk.cells) {
@@ -102,6 +109,20 @@ object WidgetRenderer {
         if (sk.empty) text(rv, R.id.w_empty, face.empty)
         if (sk.footer) text(rv, R.id.w_footer, face.footer)
         return rv
+    }
+
+    /** The lines [room] gives each slot. A slot with none is not shown. */
+    private fun lines(rv: RemoteViews, sk: Skeleton, room: Room) {
+        val slots = listOfNotNull(
+            (R.id.w_lead to room.lead).takeIf { sk.lead }, (R.id.w_text to room.text).takeIf { sk.text },
+            (R.id.w_label to room.label).takeIf { sk.value }, (R.id.w_caption to room.caption).takeIf { sk.caption },
+            (R.id.w_asof to room.asOfLines).takeIf { sk.asOf },
+        )
+        for ((id, n) in slots) when (n) {
+            null -> Unit
+            0 -> rv.setViewVisibility(id, View.GONE)
+            else -> rv.setInt(id, "setMaxLines", n)
+        }
     }
 
     private fun text(rv: RemoteViews, id: Int, value: String?) {

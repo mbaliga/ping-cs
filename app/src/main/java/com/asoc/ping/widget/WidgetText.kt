@@ -24,6 +24,7 @@ enum class WS(val res: Int) {
     ERROR_TITLE(R.string.widget_error_title),
     ERROR_BODY(R.string.widget_error_body),
     FIRST_RUN_TITLE(R.string.widget_first_run_title),
+    FIRST_RUN_BRIEF(R.string.widget_first_run_brief),
     FIRST_RUN_BODY(R.string.widget_first_run_body),
     UNTITLED(R.string.widget_untitled),
     WITHHELD_REVIEW(R.string.widget_title_withheld_review),
@@ -74,6 +75,7 @@ enum class WS(val res: Int) {
     SYNC_LEAD(R.string.widget_sync_lead),
     SYNC_ALL_OK(R.string.widget_sync_all_ok),
     SYNC_SOME_STALE(R.string.widget_sync_some_stale),
+    SYNC_FAILED_BRIEF(R.string.widget_sync_failed_brief),
     SYNC_NONE(R.string.widget_sync_none),
 
     TODAY_NAME(R.string.widget_today_name),

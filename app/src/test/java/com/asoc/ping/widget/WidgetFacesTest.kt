@@ -201,10 +201,10 @@ class WidgetFacesTest {
 
     @Test fun `withheld titles are replaced by the reason, never the text`() {
         val snap = rich.copy(live = listOf(incident("x", Severity.HIGH).copy(title = ShownTitle.Withheld(WithheldReason.QUOTES_REVIEW))))
-        assertEquals("Title hidden: it quotes a Play review", f(WidgetKind.TOP_INCIDENT, WidgetSize.SMALL, snap).text)
-        assertEquals("Title hidden: it quotes a Play review", f(WidgetKind.INCIDENT_LIST, WidgetSize.LARGE, snap).rows.single().text)
+        assertEquals("Title hidden (a Play review)", f(WidgetKind.TOP_INCIDENT, WidgetSize.SMALL, snap).text)
+        assertEquals("Title hidden (a Play review)", f(WidgetKind.INCIDENT_LIST, WidgetSize.LARGE, snap).rows.single().text)
         val unverified = rich.copy(live = listOf(incident("y", Severity.HIGH).copy(title = ShownTitle.Withheld(WithheldReason.UNVERIFIED))))
-        assertEquals("Title hidden: it may quote a review or an email", f(WidgetKind.TOP_INCIDENT, WidgetSize.MEDIUM, unverified).text)
+        assertEquals("Title hidden (may quote)", f(WidgetKind.TOP_INCIDENT, WidgetSize.MEDIUM, unverified).text)
     }
 
     @Test fun `incident list empty state`() {
@@ -246,7 +246,7 @@ class WidgetFacesTest {
 
         val medium = f(WidgetKind.REPLIES, WidgetSize.MEDIUM)
         assertEquals(
-            listOf("✕ Failed to send" to "2", "⋯ Send not finished" to "1", "✎ Waiting for your confirmation" to "2"),
+            listOf("✕ Failed to send" to "2", "⋯ Send not finished" to "1", "✎ Waiting for you" to "2"),
             medium.rows.map { it.text to it.trail },
         )
     }
@@ -288,7 +288,8 @@ class WidgetFacesTest {
         assertEquals(listOf("✓ OK · 13:50", "✕ 1 of 2 failed · 13:50", "— Not set up"), medium.rows.map { it.meta })
 
         val large = f(WidgetKind.SYNC_STATUS, WidgetSize.LARGE)
-        assertEquals("✕ 1 of 2 failed · 13:50 · 2 sources · all OK Tue 09:00", large.rows[1].meta)
+        assertEquals("✓ OK · 13:50 · 2 sources", large.rows[0].meta)
+        assertEquals("✕ 1 of 2 failed · 13:50 · all OK Tue 09:00", large.rows[1].meta)
         assertEquals("Polls every 30 min while online", large.footer)
     }
 

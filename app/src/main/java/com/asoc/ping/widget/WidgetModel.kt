@@ -63,6 +63,10 @@ enum class Skeleton(
     LIST_LARGE(R.layout.widget_list_large, 256f, header = true, asOf = true, rows = 4, rowsTappable = true, empty = true, footer = true),
     CARD_MEDIUM(R.layout.widget_card_medium, 134f, header = true, asOf = true, text = true, lines = 2),
     CARD_LARGE(R.layout.widget_card_large, 254f, header = true, asOf = true, text = true, lines = 4, footer = true),
+    /** The one-line summary where it may wrap: its words on two or three lines, the freshness mark under them. */
+    LINE_WRAP(R.layout.widget_line_wrap, 75f, text = true, asOf = true),
+    /** The small stat two cells wide and tall enough: the number above its words. */
+    STAT_TALL(R.layout.widget_stat_tall, 148f, asOf = true, value = true, caption = true),
     /** First-run and error states at medium and large sizes: widget name, a headline, two lines of help. */
     MESSAGE(R.layout.widget_message, 120f, lead = true, text = true, caption = true),
     ;
@@ -205,6 +209,10 @@ data class WidgetFace(
     val tap: WidgetTap,
     val description: String,
     val asOf: String? = null,
+    /** [asOf] in fewer words, for a narrow place or large text ([WidgetRooms]); spoken text always has [asOf]. */
+    val asOfShort: String? = null,
+    /** [text] in a few words, for a narrow place or large text; null where the text can simply end in "…". */
+    val brief: String? = null,
     val value: String? = null,
     val label: String? = null,
     val caption: String? = null,

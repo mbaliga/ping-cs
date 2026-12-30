@@ -19,12 +19,13 @@
     <string name="widget_error_title">Can\'t read the data</string>
     <string name="widget_error_body">Open %1$s to see what went wrong. Nothing was changed.</string>
     <string name="widget_first_run_title">No sources set up yet</string>
+    <string name="widget_first_run_brief">Nothing set up yet</string>
     <string name="widget_first_run_body">Add a Play app, a GitHub repo or a mail filter to a project.</string>
     <string name="widget_untitled">Untitled incident</string>
-    <string name="widget_title_withheld_review">Title hidden: it quotes a Play review</string>
-    <string name="widget_title_withheld_email">Title hidden: it quotes an email</string>
-    <string name="widget_title_withheld_address">Title hidden: it contains an email address</string>
-    <string name="widget_title_withheld_unverified">Title hidden: it may quote a review or an email</string>
+    <string name="widget_title_withheld_review">Title hidden (a Play review)</string>
+    <string name="widget_title_withheld_email">Title hidden (an email)</string>
+    <string name="widget_title_withheld_address">Title hidden (an address)</string>
+    <string name="widget_title_withheld_unverified">Title hidden (may quote)</string>
     <string name="widget_n_open" tools:ignore="PluralsCandidate">%1$d open</string>
     <string name="widget_ch_play">Play</string>
     <string name="widget_ch_github">GitHub</string>
@@ -80,7 +81,7 @@
     <string name="widget_replies_empty">No replies waiting on you</string>
     <string name="widget_reply_failed">✕ Failed to send</string>
     <string name="widget_reply_sending">⋯ Send not finished</string>
-    <string name="widget_reply_awaiting">✎ Waiting for your confirmation</string>
+    <string name="widget_reply_awaiting">✎ Waiting for you</string>
     <string name="widget_reply_ai">✧ AI drafts to review</string>
     <string name="widget_reply_rated">%1$d★ review</string>
     <string name="widget_reply_unrated">Play review</string>
@@ -107,6 +108,7 @@
     <string name="widget_sync_lead">Sync · %1$s</string>
     <string name="widget_sync_all_ok">✓ All sources OK</string>
     <string name="widget_sync_some_stale">◌ Stale: no recent poll</string>
+    <string name="widget_sync_failed_brief" tools:ignore="PluralsCandidate">✕ %1$d failed</string>
     <string name="widget_sync_none">— No sources set up</string>
     <plurals name="widget_sync_sources">
         <item quantity="one">%d source</item>
